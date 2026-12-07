@@ -1,46 +1,57 @@
  "use client";
 
-import { useState, type FormEvent } from "react";
+import { useState, useEffect, type FormEvent } from "react";
+import { createClient } from "@supabase/supabase-js";
 
-type Person = { id: string; role: "Student" | "Teacher"; name: string; level: string; info: string; paid: boolean };
+const supabase = createClient(
+  process.env.NEXT_PUBLIC_SUPABASE_URL!,
+  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
+);
 
-const initialList: Person[] = [
-  { id: "OSS-01", role: "Student", name: "Bontu Tadesse", level: "High School", info: "Grade 11 • 92%", paid: true },
-  { id: "OSS-02", role: "Student", name: "Chala Bekele", level: "Primary", info: "Grade 6 • 78%", paid: false },
-  { id: "TCH-01", role: "Teacher", name: "Abebe Kebede", level: "High School", info: "Mathematics", paid: true },
-];
+type Person = { id: number; code: string; role: "Student" | "Teacher"; name: string; level: string; info: string; paid: boolean };
 
 export default function Page() {
   const [om, setOm] = useState(false);
-  const [list, setList] = useState<Person[]>(initialList);
+  const [list, setList] = useState<Person[]>([]);
   const [tab, setTab] = useState<"Student" | "Teacher">("Student");
   const [search, setSearch] = useState("");
   const [name, setName] = useState("");
   const [level, setLevel] = useState("Primary");
   const [info, setInfo] = useState("");
 
-  const addPerson = (e: FormEvent) => {
+  useEffect(() => {
+    const fetchRecords = async () => {
+      const { data } = await supabase.from("school_records").select("*").order("id", { ascending: false });
+      if (data) setList(data);
+    };
+    fetchRecords();
+  }, []);
+
+  const addPerson = async (e: FormEvent) => {
     e.preventDefault();
     if (!name.trim() || !info.trim()) return;
     const prefix = tab === "Student" ? "OSS" : "TCH";
-    setList([{ id: `${prefix}-0${list.length + 1}`, role: tab, name, level, info, paid: false }, ...list]);
+    const code = `${prefix}-0${list.length + 1}`;
+    const { data } = await supabase.from("school_records").insert([{ code, role: tab, name, level, info, paid: false }]).select();
+    if (data) setList([data[0], ...list]);
     setName("");
     setInfo("");
   };
 
-  const togglePaid = (id: string) => {
-    setList(list.map((p) => (p.id === id ? { ...p, paid: !p.paid } : p)));
+  const togglePaid = async (id: number, currentPaid: boolean) => {
+    await supabase.from("school_records").update({ paid: !currentPaid }).eq("id", id);
+    setList(list.map((p) => (p.id === id ? { ...p, paid: !currentPaid } : p)));
   };
 
   const visible = list.filter(
-    (p) => p.role === tab && (p.name.toLowerCase().includes(search.toLowerCase()) || p.id.toLowerCase().includes(search.toLowerCase()))
+    (p) => p.role === tab && (p.name.toLowerCase().includes(search.toLowerCase()) || p.code.toLowerCase().includes(search.toLowerCase()))
   );
 
   return (
     <div className="min-h-screen bg-slate-100 p-6 text-slate-900">
       <div className="mx-auto max-w-4xl space-y-4">
         <div className="flex justify-between items-center bg-emerald-900 text-white p-4 rounded">
-          <h1 className="font-bold">Oromia School System (KG - 12)</h1>
+          <h1 className="font-bold">Oromia School System (Cloud DB)</h1>
           <button type="button" onClick={() => setOm(!om)} className="bg-amber-400 text-black px-3 py-1 rounded text-xs font-bold">
             {om ? "English" : "Afaan Oromoo"}
           </button>
@@ -65,7 +76,7 @@ export default function Page() {
               </button>
             ))}
           </div>
-          <input placeholder={om ? "Maqaa ykn ID barbaadi..." : "Search name or ID..."} value={search} onChange={(e) => setSearch(e.target.value)} className="bg-white border p-1.5 rounded text-sm w-60" />
+          <input placeholder={om ? "Barbaadi..." : "Search..."} value={search} onChange={(e) => setSearch(e.target.value)} className="bg-white border p-1.5 rounded text-sm w-60" />
         </div>
 
         <form onSubmit={addPerson} className="bg-white p-3 rounded shadow-sm flex flex-wrap gap-2">
@@ -93,12 +104,12 @@ export default function Page() {
           <tbody>
             {visible.map((p) => (
               <tr key={p.id} className="border-t">
-                <td className="p-3 font-bold text-emerald-800">{p.id}</td>
+                <td className="p-3 font-bold text-emerald-800">{p.code}</td>
                 <td className="p-3">{p.name}</td>
                 <td className="p-3">{p.level}</td>
                 <td className="p-3">{p.info}</td>
                 <td className="p-3">
-                  <button type="button" onClick={() => togglePaid(p.id)} className={`px-2 py-0.5 rounded text-xs font-bold ${p.paid ? "bg-green-100 text-green-800" : "bg-amber-100 text-amber-800"}`}>
+                  <button type="button" onClick={() => togglePaid(p.id, p.paid)} className={`px-2 py-0.5 rounded text-xs font-bold ${p.paid ? "bg-green-100 text-green-800" : "bg-amber-100 text-amber-800"}`}>
                     {p.paid ? (om ? "Kaffalameera" : "Paid") : (om ? "Hin Kaffalamne" : "Unpaid")}
                   </button>
                 </td>
