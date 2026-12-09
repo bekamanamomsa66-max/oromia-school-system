@@ -1,21 +1,23 @@
  "use client";
-import { useState, useEffect, FormEvent, ChangeEvent } from "react";
+import { useState, useEffect, useSyncExternalStore, FormEvent, ChangeEvent } from "react";
 import Image from "next/image";
 
 const URL = process.env.NEXT_PUBLIC_SUPABASE_URL || "";
 const KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || "";
 const SUBS = ["Afaan Oromo", "Mathematics", "English", "Biology", "Physics", "Chemistry", "History", "Geography"] as const;
-const TABS = ["Dashboard", "Students", "Teachers", "Classes", "Attendance", "Grades", "Settings"] as const;
+const TABS = ["Dashboard", "Students", "Teachers", "Classes", "Attendance", "Grades", "Fees", "Settings"] as const;
 
 type Marks = Record<string, number>;
-interface Student { id: number; name: string; grade: string; marks: Marks; att?: Record<string, string>; }
+interface Student { id: number; name: string; grade: string; marks: Marks; att?: Record<string, string>; feeTotal?: number; feePaid?: number; }
 interface Brand { name: string; motto: string; address: string; logo: string; color: string; }
 
 const DEF: Brand = { name: "Oromia School", motto: "Excellence in Education", address: "Dembi Dolo, Oromia", logo: "", color: "#FF9900" };
 const initMarks = (): Marks => Object.fromEntries(SUBS.map((s) => [s, 80]));
 const avg = (m?: Marks) => (m ? Math.round(SUBS.reduce((a, s) => a + (+m[s] || 0), 0) / SUBS.length) : 0);
+const emptySub = () => () => {};
 
 export default function Home() {
+  const mounted = useSyncExternalStore(emptySub, () => true, () => false);
   const [token, setToken] = useState(() => (typeof window !== "undefined" ? localStorage.getItem("sb_token") || "" : ""));
   const [userEmail, setUserEmail] = useState(() => (typeof window !== "undefined" ? localStorage.getItem("sb_email") || "" : ""));
   const [brand, setBrand] = useState<Brand>(() => {
@@ -38,6 +40,7 @@ export default function Home() {
   const [q, setQ] = useState("");
   const [date, setDate] = useState(() => new Date().toISOString().slice(0, 10));
   const [repId, setRepId] = useState(0);
+  const [rcptId, setRcptId] = useState(0);
   const [db, setDb] = useState("Ready");
 
   const isTeacher = staff.includes(userEmail.toLowerCase()) && userEmail.toLowerCase() !== "admin@oromiaschool.com";
@@ -60,7 +63,6 @@ export default function Home() {
         setDb("Connected");
       }).catch(() => setDb("Offline"));
   }, [token]);
-
   async function login(e: FormEvent) {
     e.preventDefault();
     if (!URL || !KEY) return setErr("Missing URL/KEY");
@@ -95,11 +97,13 @@ export default function Home() {
     e.preventDefault();
     if (!t1 || isTeacher) return;
     const gr = t2 || classes[0] || "Grade 10";
-    if (tab === 1) { const n = editId ? students.map((s) => (s.id === editId ? { ...s, name: t1, grade: gr, marks } : s)) : [...students, { id: Date.now(), name: t1, grade: gr, marks, att: {} }]; setStudents(n); save(n, teachers, classes); setEditId(0); }
+    if (tab === 1) { const n = editId ? students.map((s) => (s.id === editId ? { ...s, name: t1, grade: gr, marks } : s)) : [...students, { id: Date.now(), name: t1, grade: gr, marks, att: {}, feeTotal: 0, feePaid: 0 }]; setStudents(n); save(n, teachers, classes); setEditId(0); }
     else if (tab === 2) { const n = [...teachers, t1]; setTeachers(n); save(students, n, classes); }
     else if (tab === 3) { const n = [...classes, t1]; setClasses(n); save(students, teachers, n); }
     setT1(""); setT2(""); setMarks(initMarks());
   }
+
+  if (!mounted) return null;
 
   if (!token) return (
     <div style={{ minHeight: "100vh", background: "#fff", fontFamily: "Arial, sans-serif", paddingTop: 40 }}>
@@ -117,6 +121,7 @@ export default function Home() {
       </form>
     </div>
   );
+
   const rep = students.find((s) => s.id === repId);
   if (rep) {
     const a = avg(rep.marks), vals = Object.values(rep.att || {});
@@ -137,7 +142,27 @@ export default function Home() {
     );
   }
 
+  const rcpt = students.find((s) => s.id === rcptId);
+  if (rcpt) {
+    const tot = rcpt.feeTotal || 0, paid = rcpt.feePaid || 0, bal = Math.max(0, tot - paid);
+    return (
+      <div style={{ maxWidth: 440, margin: "20px auto", padding: 24, background: "#fff", border: "1px solid #DDD", borderTop: `5px solid ${brand.color}`, borderRadius: 8, fontFamily: "Arial, sans-serif" }}>
+        <style>{`@media print { button { display: none; } }`}</style>
+        <div style={{ display: "flex", alignItems: "center", gap: 10, borderBottom: "1px solid #EEE", paddingBottom: 8, marginBottom: 10 }}>
+          {brand.logo && <Image src={brand.logo} alt="Logo" width={40} height={40} unoptimized style={{ borderRadius: 4 }} />}
+          <div><b>{brand.name}</b><div style={{ fontSize: 11, color: "#555" }}>Official Fee Receipt • {date}</div></div>
+        </div>
+        <p><b>Student:</b> {rcpt.name} ({rcpt.grade})</p>
+        <div style={{ display: "flex", justifyContent: "space-between", padding: "6px 0", borderTop: "1px solid #EEE" }}><span>Annual Fee:</span><b>{tot.toLocaleString()} ETB</b></div>
+        <div style={{ display: "flex", justifyContent: "space-between", padding: "6px 0", borderTop: "1px solid #EEE" }}><span>Amount Paid:</span><b style={{ color: "#067D62" }}>{paid.toLocaleString()} ETB</b></div>
+        <div style={{ display: "flex", justifyContent: "space-between", padding: "6px 0", borderTop: "1px solid #EEE", marginBottom: 14 }}><span>Remaining Balance:</span><b style={{ color: bal > 0 ? "#C40000" : "#067D62" }}>{bal.toLocaleString()} ETB</b></div>
+        <button onClick={() => window.print()} style={{ background: "#FFD814", border: "1px solid #FCD200", padding: "8px 16px", borderRadius: 8, marginRight: 8, fontWeight: "bold" }}>Print Receipt</button>
+        <button onClick={() => setRcptId(0)} style={{ background: "#F0F2F2", border: "1px solid #D5D9D9", padding: "8px 16px", borderRadius: 8 }}>Back</button>
+      </div>
+    );
+  }
   const list = students.filter((s) => (s.name + s.grade).toLowerCase().includes(q.toLowerCase()));
+  const totalCollected = students.reduce((a, s) => a + (s.feePaid || 0), 0);
   const card = { background: "#fff", padding: 14, borderRadius: 8, border: "1px solid #D5D9D9", marginBottom: 8 };
   const pill = (bg: string, bd: string) => ({ background: bg, border: `1px solid ${bd}`, padding: "6px 12px", borderRadius: 8, fontSize: 12, fontWeight: "bold" as const, cursor: "pointer" });
   const inp = { width: "100%", padding: 8, marginBottom: 10, boxSizing: "border-box" as const, border: "1px solid #888C8C", borderRadius: 4 };
@@ -164,11 +189,11 @@ export default function Home() {
       </div>
       <div style={{ maxWidth: 1000, margin: "0 auto", padding: 14 }}>
         <h3 style={{ color: "#0F1111", marginTop: 4 }}>{TABS[tab]}</h3>
-        {tab === 0 && <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 12 }}>
-          <div style={card}><div style={{ fontSize: 12, color: "#565959" }}>Students</div><b style={{ fontSize: 26 }}>{students.length}</b></div>
-          <div style={card}><div style={{ fontSize: 12, color: "#565959" }}>Teachers</div><b style={{ fontSize: 26 }}>{teachers.length}</b></div>
-          <div style={card}><div style={{ fontSize: 12, color: "#565959" }}>Classes</div><b style={{ fontSize: 26 }}>{classes.length}</b></div>
-          <div style={card}><div style={{ fontSize: 12, color: "#565959" }}>Passed</div><b style={{ fontSize: 26, color: "#067D62" }}>{students.filter((s) => avg(s.marks) >= 50).length}</b></div>
+        {tab === 0 && <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(170px, 1fr))", gap: 12 }}>
+          <div style={card}><div style={{ fontSize: 12, color: "#565959" }}>Students</div><b style={{ fontSize: 24 }}>{students.length}</b></div>
+          <div style={card}><div style={{ fontSize: 12, color: "#565959" }}>Teachers</div><b style={{ fontSize: 24 }}>{teachers.length}</b></div>
+          <div style={card}><div style={{ fontSize: 12, color: "#565959" }}>Passed</div><b style={{ fontSize: 24, color: "#067D62" }}>{students.filter((s) => avg(s.marks) >= 50).length}</b></div>
+          {!isTeacher && <div style={card}><div style={{ fontSize: 12, color: "#565959" }}>Fees Collected</div><b style={{ fontSize: 22, color: "#C7511F" }}>{totalCollected.toLocaleString()} ETB</b></div>}
         </div>}
         {!isTeacher && (tab === 1 || tab === 2 || tab === 3) && <form onSubmit={submit} style={card}>
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: tab === 1 ? 10 : 0 }}>
@@ -180,7 +205,6 @@ export default function Home() {
             {SUBS.map((s) => <label key={s} style={{ fontSize: 11 }}>{s}<input type="number" min={0} max={100} value={marks[s] ?? 0} onChange={(e) => setMarks({ ...marks, [s]: Math.min(100, Math.max(0, +e.target.value || 0)) })} style={{ width: "100%", padding: 4, boxSizing: "border-box" }} /></label>)}
           </div>}
         </form>}
-        {tab === 4 && <div style={{ marginBottom: 10 }}><input type="date" value={date} onChange={(e) => setDate(e.target.value)} style={{ padding: 7 }} /></div>}
         {!isTeacher && tab === 1 && list.map((s) => <div key={s.id} style={{ ...card, display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 6 }}>
           <div><b style={{ color: "#007185" }}>{s.name}</b> ({s.grade})</div>
           <div style={{ display: "flex", gap: 6 }}>
@@ -190,38 +214,66 @@ export default function Home() {
         </div>)}
         {!isTeacher && (tab === 2 ? teachers : tab === 3 ? classes : []).map((item, i) => <div key={i} style={{ ...card, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
           <b>{item}</b>
-          <button onClick={() => { if (tab === 2) { const n = teachers.filter((_, k) => k !== i); setTeachers(n); save(students, n, classes); } else { const n = classes.filter((_, k) => k !== i); setClasses(n); save(students, teachers, n); } }} style={{ ...pill("#FFF4F4", "#C40000"), color: "#C40000" }}>Delete</button>
+          <button onClick={() => {
+            const n = tab === 2 ? teachers.filter((x) => x !== item) : classes.filter((x) => x !== item);
+            if (tab === 2) { setTeachers(n); } else { setClasses(n); }
+            save(students, tab === 2 ? n : teachers, tab === 3 ? n : classes);
+          }} style={{ ...pill("#FFF4F4", "#C40000"), color: "#C40000" }}>Delete</button>
         </div>)}
-        {tab === 4 && list.map((s) => { const st = s.att?.[date] || ""; return <div key={s.id} style={{ ...card, display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 6 }}>
-          <div><b>{s.name}</b> ({s.grade})</div>
-          <div style={{ display: "flex", gap: 6 }}>
-            <button onClick={() => { const n = students.map((x) => x.id === s.id ? { ...x, att: { ...(x.att || {}), [date]: "Present" } } : x); setStudents(n); save(n, teachers, classes); }} style={{ ...pill(st === "Present" ? "#067D62" : "#F0F2F2", "#D5D9D9"), color: st === "Present" ? "#fff" : "#000" }}>Present</button>
-            <button onClick={() => { const n = students.map((x) => x.id === s.id ? { ...x, att: { ...(x.att || {}), [date]: "Absent" } } : x); setStudents(n); save(n, teachers, classes); }} style={{ ...pill(st === "Absent" ? "#C40000" : "#F0F2F2", "#D5D9D9"), color: st === "Absent" ? "#fff" : "#000" }}>Absent</button>
-          </div>
-        </div>; })}
-        {tab === 5 && list.map((s) => { const a = avg(s.marks); return <div key={s.id} style={{ ...card, display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 6 }}>
-          <div><b style={{ color: "#007185" }}>{s.name}</b> ({s.grade}) — Avg: <b>{a}%</b> | Rank: <b style={{ color: "#C7511F" }}>{getRank(s)}</b> (<b style={{ color: a >= 50 ? "#067D62" : "#C40000" }}>{a >= 50 ? "PASSED" : "FAILED"}</b>)</div>
-          <button onClick={() => setRepId(s.id)} style={pill("#FFA41C", "#FF8F00")}>Report</button>
-        </div>; })}
-        {!isTeacher && tab === 6 && <div style={{ display: "grid", gap: 12, maxWidth: 460 }}>
-          <form onSubmit={(e) => { e.preventDefault(); save(students, teachers, classes, brand); }} style={card}>
-            <h4 style={{ marginTop: 0 }}>School Branding</h4>
-            <input placeholder="School Name" value={brand.name} onChange={(e) => setBrand({ ...brand, name: e.target.value })} style={inp} />
-            <input placeholder="Motto" value={brand.motto} onChange={(e) => setBrand({ ...brand, motto: e.target.value })} style={inp} />
-            <input placeholder="Address" value={brand.address} onChange={(e) => setBrand({ ...brand, address: e.target.value })} style={inp} />
-            <input type="color" value={brand.color} onChange={(e) => setBrand({ ...brand, color: e.target.value })} style={{ width: 50, height: 30, padding: 0, border: "none", marginBottom: 10 }} />
-            <div style={{ marginBottom: 10 }}>
-              <label style={{ fontSize: 12 }}>Logo (PNG/JPG)</label><br />
-              <input type="file" accept="image/*" onChange={onLogo} />
-            </div>
-            <button style={{ ...pill("#FFD814", "#FCD200"), width: "100%" }}>Save Branding</button>
-          </form>
-          <form onSubmit={(e) => { e.preventDefault(); const n = [...staff, newStaff.toLowerCase()]; setStaff(n); save(students, teachers, classes, brand, n); setNewStaff(""); }} style={card}>
-            <h4 style={{ marginTop: 0 }}>Staff Management</h4>
-            <input placeholder="Staff Email" value={newStaff} onChange={(e) => setNewStaff(e.target.value)} style={inp} />
-            <button style={{ ...pill("#FFD814", "#FCD200"), width: "100%" }}>Add Staff</button>
-          </form>
+        {tab === 4 && <div>
+          <div style={{ marginBottom: 10 }}><input type="date" value={date} onChange={(e) => setDate(e.target.value)} style={{ padding: 7 }} /></div>
+          {list.map((s) => {
+            const st = s.att?.[date];
+            const markAtt = (val: string) => { const n = students.map((x) => (x.id === s.id ? { ...x, att: { ...(x.att || {}), [date]: val } } : x)); setStudents(n); save(n, teachers, classes); };
+            return <div key={s.id} style={{ ...card, display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 6 }}>
+              <div><b>{s.name}</b> ({s.grade}) — <span style={{ color: st === "Present" ? "#067D62" : st === "Absent" ? "#C40000" : "#555", fontWeight: "bold" }}>{st || "Unmarked"}</span></div>
+              <div style={{ display: "flex", gap: 6 }}>
+                <button onClick={() => markAtt("Present")} style={pill(st === "Present" ? "#067D62" : "#F0F2F2", "#067D62")}>Present</button>
+                <button onClick={() => markAtt("Absent")} style={pill(st === "Absent" ? "#C40000" : "#FFF4F4", "#C40000")}>Absent</button>
+              </div>
+            </div>;
+          })}
         </div>}
+        {tab === 5 && list.map((s) => {
+          const a = avg(s.marks);
+          return <div key={s.id} style={{ ...card, display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 6 }}>
+            <div><b>{s.name}</b> ({s.grade}) • Avg: <b>{a}%</b> • Rank: <b style={{ color: "#C7511F" }}>{getRank(s)}</b> • <b style={{ color: a >= 50 ? "#067D62" : "#C40000" }}>{a >= 50 ? "PASSED" : "FAILED"}</b></div>
+            <button onClick={() => setRepId(s.id)} style={pill("#FFD814", "#FCD200")}>Report Card</button>
+          </div>;
+        })}
+        {!isTeacher && tab === 6 && list.map((s) => {
+          const tot = s.feeTotal || 0, paid = s.feePaid || 0, bal = Math.max(0, tot - paid);
+          const upFee = (field: "feeTotal" | "feePaid", v: number) => { const n = students.map((x) => (x.id === s.id ? { ...x, [field]: Math.max(0, v) } : x)); setStudents(n); save(n, teachers, classes); };
+          return <div key={s.id} style={{ ...card, display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
+            <div><b>{s.name}</b> ({s.grade})<div style={{ fontSize: 12, color: bal > 0 ? "#C40000" : "#067D62" }}>Balance: <b>{bal.toLocaleString()} ETB</b></div></div>
+            <div style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap" }}>
+              <label style={{ fontSize: 11 }}>Total: <input type="number" value={tot} onChange={(e) => upFee("feeTotal", +e.target.value || 0)} style={{ width: 80, padding: 4 }} /></label>
+              <label style={{ fontSize: 11 }}>Paid: <input type="number" value={paid} onChange={(e) => upFee("feePaid", +e.target.value || 0)} style={{ width: 80, padding: 4 }} /></label>
+              <button onClick={() => setRcptId(s.id)} style={pill("#FFD814", "#FCD200")}>Receipt</button>
+            </div>
+          </div>;
+        })}
+        {!isTeacher && tab === 7 && <form onSubmit={(e) => { e.preventDefault(); save(students, teachers, classes, brand, staff); }} style={card}>
+          <h4 style={{ marginTop: 0 }}>School Branding</h4>
+          <input placeholder="School Name" value={brand.name} onChange={(e) => setBrand({ ...brand, name: e.target.value })} style={inp} />
+          <input placeholder="Motto" value={brand.motto} onChange={(e) => setBrand({ ...brand, motto: e.target.value })} style={inp} />
+          <input placeholder="Address" value={brand.address} onChange={(e) => setBrand({ ...brand, address: e.target.value })} style={inp} />
+          <input type="color" value={brand.color} onChange={(e) => setBrand({ ...brand, color: e.target.value })} style={{ width: 60, height: 30, padding: 0, border: "none", marginBottom: 10 }} />
+          <div style={{ marginBottom: 10 }}>
+            <label style={{ fontSize: 12 }}>Logo (PNG/JPG)</label><br />
+            <input type="file" accept="image/*" onChange={onLogo} />
+          </div>
+          <button style={{ ...pill("#FFD814", "#FCD200"), width: "100%" }}>Save Branding</button>
+        </form>}
+        {!isTeacher && tab === 7 && <form onSubmit={(e) => { e.preventDefault(); if (newStaff) { const n = [...staff, newStaff.toLowerCase()]; setStaff(n); save(students, teachers, classes, brand, n); setNewStaff(""); } }} style={card}>
+          <h4 style={{ marginTop: 0 }}>Staff Management</h4>
+          <input placeholder="Staff Email" value={newStaff} onChange={(e) => setNewStaff(e.target.value)} style={inp} />
+          <button style={{ ...pill("#FFD814", "#FCD200"), width: "100%" }}>Add Staff</button>
+        </form>}
+        {!isTeacher && tab === 7 && staff.map((s) => <div key={s} style={{ ...card, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+          <b>{s}</b>
+          <button onClick={() => { const n = staff.filter((x) => x !== s); setStaff(n); save(students, teachers, classes, brand, n); }} style={{ ...pill("#FFF4F4", "#C40000"), color: "#C40000" }}>Remove</button>
+        </div>)}
       </div>
     </div>
   );
