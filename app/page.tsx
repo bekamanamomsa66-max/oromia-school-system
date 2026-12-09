@@ -47,9 +47,14 @@ export default function Home() {
 
   async function login(e: FormEvent) {
     e.preventDefault();
-    const r = await fetch(URL + "/auth/v1/token?grant_type=password", { method: "POST", headers: { apikey: KEY, "Content-Type": "application/json" }, body: JSON.stringify({ email, password: pass }) });
-    const d = await r.json();
-    if (d.access_token) { setToken(d.access_token); localStorage.setItem("sb_token", d.access_token); setPass(""); setErr(""); } else setErr(t.err);
+    if (!URL || !KEY) return setErr("URL ykn KEY hin galmoofne!");
+    setErr("Seenaa jira...");
+    try {
+      const r = await fetch(URL + "/auth/v1/token?grant_type=password", { method: "POST", headers: { apikey: KEY, "Content-Type": "application/json" }, body: JSON.stringify({ email, password: pass }) });
+      const d = await r.json();
+      if (d.access_token) { setToken(d.access_token); localStorage.setItem("sb_token", d.access_token); setPass(""); setErr(""); }
+      else setErr(d.error_description || d.msg || t.err);
+    } catch { setErr("Wal-qunnamtiin Supabase dide!"); }
   }
 
   function save(s: Student[], tch: string[], c: string[]) {
