@@ -85,16 +85,12 @@ const TEXT = {
   },
 };
 
-const inputStyle: CSSProperties = {
-  width: "100%",
-  boxSizing: "border-box",
-  padding: "12px 14px",
-  border: "1px solid #CBD5E1",
-  borderRadius: 10,
-  fontSize: 15,
-  background: "#fff",
-  marginBottom: 12,
+ const inputStyle: CSSProperties = {
+  width: "100%", boxSizing: "border-box", padding: "10px 12px",
+  border: "1px solid #CBD5E1", borderRadius: 8, fontSize: 14,
+  background: "#fff", color: "#0F172A", marginBottom: 10,
 };
+
 
 const panel: CSSProperties = {
   background: "#fff",

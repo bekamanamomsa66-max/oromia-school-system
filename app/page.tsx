@@ -411,10 +411,11 @@ export default function Home() {
           <form onSubmit={handleLogin} style={{ padding: 24 }}>
             <h2 style={{ marginTop: 0, color: "#0F172A" }}>{t.signIn}</h2>
             {error && <div role="alert" style={{ background: "#FEF2F2", color: "#B91C1C", padding: 10, borderRadius: 8, marginBottom: 12, fontSize: 13 }}>{error}</div>}
-            <label style={{ display: "block", fontSize: 13, fontWeight: 600, marginBottom: 6 }}>Email</label>
-            <input type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} style={inputStyle} />
-            <label style={{ display: "block", fontSize: 13, fontWeight: 600, marginBottom: 6 }}>Password</label>
-            <input type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} style={inputStyle} />
+            <label style={{ display: "block", fontSize: 13, fontWeight: 600, marginBottom: 6, color: "#0F172A" }}>Email</label>
+<input type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} style={inputStyle} />
+<label style={{ display: "block", fontSize: 13, fontWeight: 600, marginBottom: 6, color: "#0F172A" }}>Password</label>
+<input type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} style={inputStyle} />
+
             <button type="submit" style={{ ...primaryButton, width: "100%", padding: 12 }}>{t.signIn}</button>
           </form>
         </div>
