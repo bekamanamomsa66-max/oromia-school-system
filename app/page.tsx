@@ -424,7 +424,8 @@ export default function Home() {
   }
 
   if (selectedStudent) {
-const qrUrl = `https://qrserver.com{encodeURIComponent(portalUrl)}`;
+ const portalUrl = `${window.location.origin}/parent?student=${selectedStudent.id}`;
+const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=${encodeURIComponent(portalUrl)}`;
     return (
       <div style={{ minHeight: "100vh", background: "#F8FAFC", padding: 24, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", fontFamily: font }}>
         <style>{`@media print {.no-print{display:none!important}}`}</style>
