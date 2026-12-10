@@ -4,7 +4,7 @@ import Image from "next/image";
 
 const URL = process.env.NEXT_PUBLIC_SUPABASE_URL || "";
 const KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || "";
-const SUBS = ["Afaan Oromo", "Mathematics", "English", "Biology", "Physics", "Chemistry", "History", "Geography"] as const;
+const DEF_SUBS = ["Afaan Oromo", "Mathematics", "English", "Biology", "Physics", "Chemistry", "History", "Geography"];
 
 const TXT = {
   en: {
@@ -15,7 +15,7 @@ const TXT = {
     rep: "Report Card", em: "Edit Marks", sm: "Save Marks", cn: "Cancel", bal: "Balance",
     tot: "Total Fee", pd: "Paid", rcp: "Receipt", prt: "Print", bk: "Back", br: "School Branding",
     sb: "Save Branding", stf: "Staff Access", as: "Add Staff", rm: "Remove", avg: "Avg", rk: "Rank",
-    all: "All Classes", csv: "Export CSV"
+    all: "All Classes", csv: "Export CSV", subTitle: "Manage Subjects", subPh: "Subject Name (e.g. Civics)"
   },
   om: {
     tabs: ["Daashboordii", "Barattoota", "Barsiisota", "Kutaalee", "Hordoffii", "Qabxii", "Kaffaltii", "Qindaa'ina"],
@@ -25,7 +25,7 @@ const TXT = {
     rep: "Kaardii Qabxii", em: "Qabxii Guuti", sm: "Ol-kaa'i", cn: "Dhiisi", bal: "Haftee",
     tot: "Waliigala", pd: "Kan Kaffalame", rcp: "Nagahee", prt: "Maxxansi", bk: "Deebi'i", br: "Eenyummaa Mana Barumsaa",
     sb: "Ol-kaa'i", stf: "Hojjettoota", as: "Hojjetaa Dabali", rm: "Haqi", avg: "Giddugaleessa", rk: "Sadarkaa",
-    all: "Kutaalee Hunda", csv: "Excel/CSV Buusi"
+    all: "Kutaalee Hunda", csv: "Excel/CSV Buusi", subTitle: "Gosa Barnootaa Dabali", subPh: "Maqaa Gosa Barnootaa (fkn: Civics)"
   }
 };
 
@@ -34,8 +34,6 @@ interface Student { id: number; name: string; grade: string; marks: Marks; att?:
 interface Brand { name: string; motto: string; address: string; logo: string; color: string; }
 
 const DEF: Brand = { name: "Oromia School", motto: "Excellence in Education", address: "Dembi Dolo, Oromia", logo: "", color: "#0F766E" };
-const initMarks = (): Marks => Object.fromEntries(SUBS.map((s) => [s, 80]));
-const avg = (m?: Marks) => (m ? Math.round(SUBS.reduce((a, s) => a + (+m[s] || 0), 0) / SUBS.length) : 0);
 const emptySub = () => () => {};
 
 export default function Home() {
@@ -55,14 +53,16 @@ export default function Home() {
   const [students, setStudents] = useState<Student[]>([]);
   const [teachers, setTeachers] = useState<string[]>([]);
   const [classes, setClasses] = useState<string[]>([]);
+  const [subs, setSubs] = useState<string[]>([...DEF_SUBS]);
+  const [newSub, setNewSub] = useState("");
   const [staff, setStaff] = useState<string[]>([]);
   const [newStaff, setNewStaff] = useState("");
   const [t1, setT1] = useState("");
   const [t2, setT2] = useState("");
-  const [marks, setMarks] = useState<Marks>(initMarks());
+  const [marks, setMarks] = useState<Marks>(() => Object.fromEntries(DEF_SUBS.map((s) => [s, 80])));
   const [editId, setEditId] = useState(0);
   const [gEditId, setGEditId] = useState(0);
-  const [gMarks, setGMarks] = useState<Marks>(initMarks());
+  const [gMarks, setGMarks] = useState<Marks>({});
   const [q, setQ] = useState("");
   const [gFilter, setGFilter] = useState("");
   const [date, setDate] = useState(() => new Date().toISOString().slice(0, 10));
@@ -70,6 +70,8 @@ export default function Home() {
   const [rcptId, setRcptId] = useState(0);
   const [db, setDb] = useState("Ready");
 
+  const initMarks = (): Marks => Object.fromEntries(subs.map((s) => [s, 80]));
+  const avg = (m?: Marks) => (m && subs.length ? Math.round(subs.reduce((a, s) => a + (+m[s] || 0), 0) / subs.length) : 0);
   const isTeacher = staff.includes(userEmail.toLowerCase()) && userEmail.toLowerCase() !== "admin@oromiaschool.com";
   const canSee = (i: number) => !isTeacher || i === 0 || i === 4 || i === 5;
   const getRank = (st: Student) => {
@@ -87,6 +89,7 @@ export default function Home() {
           setTeachers(rows[0].data.teachers || []);
           setClasses(rows[0].data.classes || []);
           setStaff(rows[0].data.staff || []);
+          if (rows[0].data.subs?.length) setSubs(rows[0].data.subs);
           if (rows[0].data.brand) setBrand({ ...DEF, ...rows[0].data.brand });
         }
         setDb("Connected");
@@ -114,14 +117,14 @@ export default function Home() {
     } catch { setErr("Connection error!"); }
   }
 
-  function save(s: Student[], tch: string[], c: string[], b: Brand = brand, stf: string[] = staff) {
+  function save(s: Student[], tch: string[], c: string[], b: Brand = brand, stf: string[] = staff, sb: string[] = subs) {
     if (!token || !URL || !KEY) return;
     setDb("Saving...");
     localStorage.setItem("school_brand", JSON.stringify(b));
     fetch(`${URL}/rest/v1/school_records?on_conflict=id`, {
       method: "POST",
       headers: { apikey: KEY, Authorization: `Bearer ${token}`, "Content-Type": "application/json", Prefer: "resolution=merge-duplicates" },
-      body: JSON.stringify({ id: 1, data: { students: s, teachers: tch, classes: c, brand: b, staff: stf } })
+      body: JSON.stringify({ id: 1, data: { students: s, teachers: tch, classes: c, brand: b, staff: stf, subs: sb } })
     }).then((r) => setDb(r.ok ? "Saved" : "Error")).catch(() => setDb("Error"));
   }
 
@@ -196,7 +199,7 @@ export default function Home() {
           <span>{t.ab}: <b style={{ color: "#DC2626" }}>{vals.filter((v) => v === "Absent").length}</b></span>
           <span>{t.rk}: <b style={{ color: brand.color }}>{getRank(rep)}</b></span>
         </div>
-        {SUBS.map((s) => <div key={s} style={{ display: "flex", justifyContent: "space-between", padding: "8px 4px", borderBottom: "1px solid #F1F5F9", fontSize: 14 }}><span style={{ color: "#334155" }}>{s}</span><b style={{ color: "#0F172A" }}>{rep.marks?.[s] ?? 0}%</b></div>)}
+        {subs.map((s) => <div key={s} style={{ display: "flex", justifyContent: "space-between", padding: "8px 4px", borderBottom: "1px solid #F1F5F9", fontSize: 14 }}><span style={{ color: "#334155" }}>{s}</span><b style={{ color: "#0F172A" }}>{rep.marks?.[s] ?? 0}%</b></div>)}
         <div style={{ margin: "18px 0", padding: 12, borderRadius: 10, background: a >= 50 ? "#ECFDF5" : "#FEF2F2", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
           <span style={{ fontWeight: 700, color: "#0F172A" }}>{t.avg}: {a}%</span>
           <b style={{ color: a >= 50 ? "#059669" : "#DC2626" }}>{a >= 50 ? t.ok : t.no}</b>
@@ -235,10 +238,10 @@ export default function Home() {
   const card = { background: "#fff", padding: 16, borderRadius: 12, border: "1px solid #E2E8F0", marginBottom: 10, boxShadow: "0 1px 3px rgba(0,0,0,0.03)" };
 
   function exportCSV() {
-    const headers = ["Name", "Grade", ...SUBS, "Average", "Rank", "Status"];
+    const headers = ["Name", "Grade", ...subs, "Average", "Rank", "Status"];
     const rows = list.map((s) => {
       const a = avg(s.marks);
-      return [`"${s.name}"`, `"${s.grade}"`, ...SUBS.map((sub) => s.marks?.[sub] ?? 0), `${a}%`, `"${getRank(s)}"`, a >= 50 ? "PASSED" : "FAILED"].join(",");
+      return [`"${s.name}"`, `"${s.grade}"`, ...subs.map((sub) => s.marks?.[sub] ?? 0), `${a}%`, `"${getRank(s)}"`, a >= 50 ? "PASSED" : "FAILED"].join(",");
     });
     const blob = new Blob([[headers.join(","), ...rows].join("\n")], { type: "text/csv;charset=utf-8;" });
     const a = document.createElement("a");
@@ -266,7 +269,7 @@ export default function Home() {
       <nav style={{ background: "#fff", borderBottom: "1px solid #E2E8F0", padding: "8px 16px" }}>
         <div style={{ maxWidth: 1040, margin: "0 auto", display: "flex", gap: 6, flexWrap: "wrap" }}>
           {t.tabs.map((m, i) => canSee(i) && (
-            <button key={m} onClick={() => { setTab(i); setEditId(0); setGEditId(0); }} style={{ padding: "7px 14px", border: "none", borderRadius: 8, color: tab === i ? "#fff" : "#475569", background: tab === i ? brand.color : "transparent", fontWeight: 600, cursor: "pointer", fontSize: 13, transition: "0.15s" }}>{m}</button>
+            <button key={m} onClick={() => { setTab(i); setEditId(0); setGEditId(0); }} style={{ padding: "7px 14px", border: "none", borderRadius: 8, color: tab === i ? "#fff" : "#475569", background: tab === i ? brand.color : "transparent", fontWeight: 600, cursor: "pointer", fontSize: 13 }}>{m}</button>
           ))}
         </div>
       </nav>
@@ -307,7 +310,7 @@ export default function Home() {
             </div>
             {tab === 1 && (
               <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(115px, 1fr))", gap: 8 }}>
-                {SUBS.map((s) => <label key={s} style={{ fontSize: 11, fontWeight: 600, color: "#475569" }}>{s}<input type="number" min={0} max={100} value={marks[s] ?? 0} onChange={(e) => setMarks({ ...marks, [s]: Math.min(100, Math.max(0, +e.target.value || 0)) })} style={{ width: "100%", padding: 6, marginTop: 3, borderRadius: 6, border: "1px solid #CBD5E1", boxSizing: "border-box" }} /></label>)}
+                {subs.map((s) => <label key={s} style={{ fontSize: 11, fontWeight: 600, color: "#475569" }}>{s}<input type="number" min={0} max={100} value={marks[s] ?? 0} onChange={(e) => setMarks({ ...marks, [s]: Math.min(100, Math.max(0, +e.target.value || 0)) })} style={{ width: "100%", padding: 6, marginTop: 3, borderRadius: 6, border: "1px solid #CBD5E1", boxSizing: "border-box" }} /></label>)}
               </div>
             )}
           </form>
@@ -368,7 +371,7 @@ export default function Home() {
               {isEd && (
                 <div style={{ marginTop: 14, paddingTop: 12, borderTop: "1px solid #F1F5F9" }}>
                   <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(115px, 1fr))", gap: 8, marginBottom: 12 }}>
-                    {SUBS.map((sub) => (
+                    {subs.map((sub) => (
                       <label key={sub} style={{ fontSize: 11, fontWeight: 600, color: "#475569" }}>
                         {sub}
                         <input
@@ -419,7 +422,7 @@ export default function Home() {
 
         {!isTeacher && tab === 7 && (
           <>
-            <form onSubmit={(e) => { e.preventDefault(); save(students, teachers, classes, brand, staff); }} style={card}>
+            <form onSubmit={(e) => { e.preventDefault(); save(students, teachers, classes, brand, staff, subs); }} style={card}>
               <h4 style={{ marginTop: 0 }}>{t.br}</h4>
               <input placeholder="School Name" value={brand.name} onChange={(e) => setBrand({ ...brand, name: e.target.value })} style={inp} />
               <input placeholder="Motto" value={brand.motto} onChange={(e) => setBrand({ ...brand, motto: e.target.value })} style={inp} />
@@ -431,7 +434,21 @@ export default function Home() {
               <button style={{ ...btnPrimary, width: "100%" }}>{t.sb}</button>
             </form>
 
-            <form onSubmit={(e) => { e.preventDefault(); if (newStaff) { const n = [...staff, newStaff.toLowerCase()]; setStaff(n); save(students, teachers, classes, brand, n); setNewStaff(""); } }} style={card}>
+            <form onSubmit={(e) => { e.preventDefault(); if (newSub && !subs.includes(newSub)) { const n = [...subs, newSub]; setSubs(n); save(students, teachers, classes, brand, staff, n); setNewSub(""); } }} style={card}>
+              <h4 style={{ marginTop: 0 }}>{t.subTitle}</h4>
+              <input placeholder={t.subPh} value={newSub} onChange={(e) => setNewSub(e.target.value)} style={inp} />
+              <button style={{ ...btnPrimary, width: "100%" }}>{t.add}</button>
+              <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 12 }}>
+                {subs.map((sb) => (
+                  <span key={sb} style={{ background: "#F8FAFC", border: "1px solid #CBD5E1", padding: "5px 10px", borderRadius: 8, fontSize: 12, display: "flex", alignItems: "center", gap: 6 }}>
+                    <b>{sb}</b>
+                    <button type="button" onClick={() => { const n = subs.filter((x) => x !== sb); setSubs(n); save(students, teachers, classes, brand, staff, n); }} style={{ background: "none", border: "none", color: "#DC2626", fontWeight: "bold", cursor: "pointer" }}>✕</button>
+                  </span>
+                ))}
+              </div>
+            </form>
+
+            <form onSubmit={(e) => { e.preventDefault(); if (newStaff) { const n = [...staff, newStaff.toLowerCase()]; setStaff(n); save(students, teachers, classes, brand, n, subs); setNewStaff(""); } }} style={card}>
               <h4 style={{ marginTop: 0 }}>{t.stf}</h4>
               <input placeholder="Staff Email" value={newStaff} onChange={(e) => setNewStaff(e.target.value)} style={inp} />
               <button style={{ ...btnPrimary, width: "100%" }}>{t.as}</button>
@@ -440,7 +457,7 @@ export default function Home() {
             {staff.map((s) => (
               <div key={s} style={{ ...card, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                 <b>{s}</b>
-                <button onClick={() => { const n = staff.filter((x) => x !== s); setStaff(n); save(students, teachers, classes, brand, n); }} style={btnDanger}>{t.rm}</button>
+                <button onClick={() => { const n = staff.filter((x) => x !== s); setStaff(n); save(students, teachers, classes, brand, n, subs); }} style={btnDanger}>{t.rm}</button>
               </div>
             ))}
           </>
