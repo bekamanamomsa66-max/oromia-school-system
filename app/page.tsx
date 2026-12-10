@@ -357,12 +357,7 @@ export default function Home() {
           return (
             <div key={s.id} style={card}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
-                <div>
-                  <b>{s.name}</b> <span style={{ color: "#64748B", fontSize: 13 }}>({s.grade})</span> • {t.avg}: <b>{a}%</b> • {t.rk}: <b style={{ color: brand.color }}>{getRank(s)}</b> •{" "}
-                  <span style={{ fontSize: 11, padding: "2px 8px", borderRadius: 99, fontWeight: 700, background: a >= 50 ? "#ECFDF5" : "#FEF2F2", color: a >= 50 ? "#059669" : "#DC2626" }}>
-                    {a >= 50 ? t.ok : t.no}
-                  </span>
-                </div>
+                <div><b>{s.name}</b> <span style={{ color: "#64748B", fontSize: 13 }}>({s.grade})</span> • {t.avg}: <b>{a}%</b> • {t.rk}: <b style={{ color: brand.color }}>{getRank(s)}</b> • <span style={{ fontSize: 11, padding: "2px 8px", borderRadius: 99, fontWeight: 700, background: a >= 50 ? "#ECFDF5" : "#FEF2F2", color: a >= 50 ? "#059669" : "#DC2626" }}>{a >= 50 ? t.ok : t.no}</span></div>
                 <div style={{ display: "flex", gap: 6 }}>
                   <button onClick={() => { if (isEd) setGEditId(0); else { setGEditId(s.id); setGMarks(s.marks || initMarks()); } }} style={btnSoft}>{isEd ? t.cn : t.em}</button>
                   <button onClick={() => setRepId(s.id)} style={btnPrimary}>{t.rep}</button>
@@ -371,19 +366,7 @@ export default function Home() {
               {isEd && (
                 <div style={{ marginTop: 14, paddingTop: 12, borderTop: "1px solid #F1F5F9" }}>
                   <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(115px, 1fr))", gap: 8, marginBottom: 12 }}>
-                    {subs.map((sub) => (
-                      <label key={sub} style={{ fontSize: 11, fontWeight: 600, color: "#475569" }}>
-                        {sub}
-                        <input
-                          type="number"
-                          min={0}
-                          max={100}
-                          value={gMarks[sub] ?? 0}
-                          onChange={(e) => setGMarks({ ...gMarks, [sub]: Math.min(100, Math.max(0, +e.target.value || 0)) })}
-                          style={{ width: "100%", padding: 6, marginTop: 3, borderRadius: 6, border: "1px solid #CBD5E1", boxSizing: "border-box" }}
-                        />
-                      </label>
-                    ))}
+                    {subs.map((sub) => <label key={sub} style={{ fontSize: 11, fontWeight: 600, color: "#475569" }}>{sub}<input type="number" min={0} max={100} value={gMarks[sub] ?? 0} onChange={(e) => setGMarks({ ...gMarks, [sub]: Math.min(100, Math.max(0, +e.target.value || 0)) })} style={{ width: "100%", padding: 6, marginTop: 3, borderRadius: 6, border: "1px solid #CBD5E1", boxSizing: "border-box" }} /></label>)}
                   </div>
                   <button onClick={() => { const n = students.map((x) => (x.id === s.id ? { ...x, marks: gMarks } : x)); setStudents(n); save(n, teachers, classes); setGEditId(0); }} style={btnPrimary}>{t.sm}</button>
                 </div>
@@ -394,26 +377,13 @@ export default function Home() {
 
         {!isTeacher && tab === 6 && list.map((s) => {
           const tot = s.feeTotal || 0, paid = s.feePaid || 0, bal = Math.max(0, tot - paid);
-          const upFee = (field: "feeTotal" | "feePaid", v: number) => {
-            const n = students.map((x) => (x.id === s.id ? { ...x, [field]: Math.max(0, v) } : x));
-            setStudents(n);
-            save(n, teachers, classes);
-          };
+          const upFee = (field: "feeTotal" | "feePaid", v: number) => { const n = students.map((x) => (x.id === s.id ? { ...x, [field]: Math.max(0, v) } : x)); setStudents(n); save(n, teachers, classes); };
           return (
             <div key={s.id} style={{ ...card, display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
-              <div>
-                <b>{s.name}</b> <span style={{ color: "#64748B", fontSize: 13 }}>({s.grade})</span>
-                <div style={{ fontSize: 12, color: bal > 0 ? "#DC2626" : "#059669", marginTop: 2 }}>
-                  {t.bal}: <b>{bal.toLocaleString()} ETB</b>
-                </div>
-              </div>
+              <div><b>{s.name}</b> <span style={{ color: "#64748B", fontSize: 13 }}>({s.grade})</span><div style={{ fontSize: 12, color: bal > 0 ? "#DC2626" : "#059669", marginTop: 2 }}>{t.bal}: <b>{bal.toLocaleString()} ETB</b></div></div>
               <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
-                <label style={{ fontSize: 11, fontWeight: 600 }}>
-                  {t.tot}: <input type="number" value={tot} onChange={(e) => upFee("feeTotal", +e.target.value || 0)} style={{ width: 85, padding: 6, borderRadius: 6, border: "1px solid #CBD5E1" }} />
-                </label>
-                <label style={{ fontSize: 11, fontWeight: 600 }}>
-                  {t.pd}: <input type="number" value={paid} onChange={(e) => upFee("feePaid", +e.target.value || 0)} style={{ width: 85, padding: 6, borderRadius: 6, border: "1px solid #CBD5E1" }} />
-                </label>
+                <label style={{ fontSize: 11, fontWeight: 600 }}>{t.tot}: <input type="number" value={tot} onChange={(e) => upFee("feeTotal", +e.target.value || 0)} style={{ width: 85, padding: 6, borderRadius: 6, border: "1px solid #CBD5E1" }} /></label>
+                <label style={{ fontSize: 11, fontWeight: 600 }}>{t.pd}: <input type="number" value={paid} onChange={(e) => upFee("feePaid", +e.target.value || 0)} style={{ width: 85, padding: 6, borderRadius: 6, border: "1px solid #CBD5E1" }} /></label>
                 <button onClick={() => setRcptId(s.id)} style={btnPrimary}>{t.rcp}</button>
               </div>
             </div>
