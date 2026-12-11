@@ -1,7 +1,7 @@
  "use client";
 
-import { useState, useEffect } from "react";
-import Link from "next/link";
+import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { createClient } from "@supabase/supabase-js";
 
 const supabase = createClient(
@@ -9,269 +9,92 @@ const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
 );
 
-interface Student {
-  id: number;
-  name: string;
-  grade: string;
-  stream: string;
-  mark: number;
-  status: string;
-}
+export default function LoginPage() {
+  const [mode, setMode] = useState<"signin" | "signup" | "forgot">("signin");
+  const [fullName, setFullName] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [showPass, setShowPass] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const router = useRouter();
 
-const studyNotes: Record<string, string> = {
-  Mathematics: "Algebra, Functions, Trigonometry, and Differential Calculus core formulas for Grade 9–12.",
-  Physics: "Newton's Laws of Motion, Work & Energy, Electromagnetism, and Modern Physics principles.",
-  Chemistry: "Atomic Structure, Periodic Table, Chemical Bonding, Stoichiometry, and Organic Chemistry.",
-  Biology: "Cell Structure, Photosynthesis, Genetics & DNA, Human Physiology, and Ecology.",
-  English: "Reading Comprehension, Academic Writing, Tenses, Active/Passive Voice, and Vocabulary.",
-  ICT: "Computer Systems, Networking, Databases, Web Development, and Cyber Security basics.",
-  Geography: "Map Reading, Climate & Weather, Population Dynamics, and Ethiopian Physical Geography.",
-  History: "Ancient Civilizations, Ethiopian History, Battle of Adwa, and Modern World History.",
-  Economics: "Microeconomics (Supply & Demand), Macroeconomics (GDP, Inflation), and Fiscal Policy.",
-  Business: "Entrepreneurship, Accounting Principles, Marketing, and Business Management.",
-  "SAT Prep": "Verbal Reasoning, Quantitative Comparison, Analytical Reading, and Logic Puzzles.",
-};
-
-const packages = [
-  { id: "g9", grade: "Grade 9", stream: "Regular", subjects: ["Mathematics", "Physics", "Chemistry", "Biology", "English", "ICT"] },
-  { id: "g10", grade: "Grade 10", stream: "Regular", subjects: ["Mathematics", "Physics", "Chemistry", "Biology", "Geography", "History"] },
-  { id: "g11n", grade: "Grade 11", stream: "Natural Science", subjects: ["Physics", "Chemistry", "Biology", "Mathematics", "English", "ICT"] },
-  { id: "g11s", grade: "Grade 11", stream: "Social Science", subjects: ["Economics", "Geography", "History", "Mathematics", "English", "Business"] },
-  { id: "g12n", grade: "Grade 12", stream: "Natural Science", subjects: ["Physics", "Chemistry", "Biology", "Mathematics", "SAT Prep", "English"] },
-  { id: "g12s", grade: "Grade 12", stream: "Social Science", subjects: ["Economics", "Geography", "History", "Mathematics", "SAT Prep", "English"] },
-];
-
-const quizBank = {
-  natural: [
-    { q: "1. [Biology] Which organelle is known as the powerhouse of the cell?", opts: ["Nucleus", "Mitochondria", "Ribosome"], ans: 1 },
-    { q: "2. [Physics] What is the SI unit of electric current?", opts: ["Volt", "Ohm", "Ampere"], ans: 2 },
-    { q: "3. [Chemistry] What is the atomic number of Carbon?", opts: ["6", "12", "14"], ans: 0 },
-  ],
-  social: [
-    { q: "1. [Geography] Which river is the longest in Africa?", opts: ["Nile", "Awash", "Congo"], ans: 0 },
-    { q: "2. [Economics] Study of individual consumers and firms is called:", opts: ["Macroeconomics", "Microeconomics", "Econometrics"], ans: 1 },
-    { q: "3. [History] In which year (E.C) did the Battle of Adwa take place?", opts: ["1888 E.C", "1896 E.C", "1900 E.C"], ans: 0 },
-  ],
-};
-
-export default function OromiaSchoolSystem() {
-  const [page, setPage] = useState<"home" | "packages" | "exams" | "portal">("home");
-  const [selectedPkg, setSelectedPkg] = useState("all");
-  const [activeNote, setActiveNote] = useState<string | null>(null);
-  const [quizStream, setQuizStream] = useState<"natural" | "social">("natural");
-  const [quizAns, setQuizAns] = useState<Record<number, number>>({});
-  const [quizDone, setQuizDone] = useState(false);
-  const [timeLeft, setTimeLeft] = useState(300);
-  const [students, setStudents] = useState<Student[]>([]);
-  const [loadingDb, setLoadingDb] = useState(true);
-  const [name, setName] = useState("");
-  const [grade, setGrade] = useState("Grade 9");
-  const [stream, setStream] = useState("Regular");
-  const [mark, setMark] = useState("");
-
-  useEffect(() => {
-    let active = true;
-    supabase.from("students").select("*").order("id", { ascending: false }).then(({ data }) => {
-      if (active && data) setStudents(data);
-      if (active) setLoadingDb(false);
-    });
-    return () => { active = false; };
-  }, []);
-
-  useEffect(() => {
-    if (page !== "exams" || quizDone) return;
-    const timer = setInterval(() => {
-      setTimeLeft((t) => {
-        if (t <= 1) { setQuizDone(true); return 0; }
-        return t - 1;
-      });
-    }, 1000);
-    return () => clearInterval(timer);
-  }, [page, quizDone]);
-  const addStudent = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name.trim()) return;
-    const score = Math.min(100, Math.max(0, Number(mark) || 0));
-    const { data, error } = await supabase
-      .from("students")
-      .insert([{ name: name.trim(), grade, stream, mark: score, status: "Present" }])
-      .select();
-    if (!error && data) {
-      setStudents([data[0], ...students]);
-      setName("");
-      setMark("");
+    setMsg(null);
+    setLoading(true);
+
+    if (mode === "signin") {
+      const { error } = await supabase.auth.signInWithPassword({ email, password });
+      setLoading(false);
+      if (error) setMsg({ ok: false, text: "Invalid email or password." });
+      else router.push("/");
+    } else if (mode === "signup") {
+      const { error } = await supabase.auth.signUp({ email, password, options: { data: { full_name: fullName } } });
+      setLoading(false);
+      if (error) setMsg({ ok: false, text: error.message });
+      else { setMsg({ ok: true, text: "Account created! Please Sign In." }); setMode("signin"); }
+    } else {
+      const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: `${window.location.origin}/reset-password` });
+      setLoading(false);
+      if (error) setMsg({ ok: false, text: error.message });
+      else setMsg({ ok: true, text: "Password reset link sent to your email." });
     }
   };
 
-  const filtered = selectedPkg === "all" ? packages : packages.filter((p) => p.id === selectedPkg);
-  const activeQuiz = quizBank[quizStream];
-  const quizScore = activeQuiz.filter((item, i) => quizAns[i] === item.ans).length;
-  const mins = String(Math.floor(timeLeft / 60)).padStart(2, "0");
-  const secs = String(timeLeft % 60).padStart(2, "0");
-
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900">
-      <header className="bg-white shadow-sm sticky top-0 z-50 border-b border-slate-200 print:hidden">
-        <div className="max-w-7xl mx-auto px-6 py-3.5 flex flex-wrap justify-between items-center gap-4">
-          <div className="flex items-center gap-3 cursor-pointer" onClick={() => setPage("home")}>
-            <div className="w-10 h-10 rounded-xl bg-[#1E3A8A] text-amber-400 flex items-center justify-center font-extrabold">OSS</div>
+    <div className="min-h-screen flex items-center justify-center bg-slate-100 p-4">
+      <div className="w-full max-w-md bg-white rounded-3xl shadow-2xl overflow-hidden border border-blue-100">
+        <div className="bg-gradient-to-r from-[#0B132B] via-[#1E3A8A] to-[#1D4ED8] px-8 py-7 text-white border-b-4 border-amber-500">
+          <div className="flex items-center gap-3">
+            <div className="w-11 h-11 rounded-xl bg-amber-500 text-slate-950 flex items-center justify-center font-extrabold">OSS</div>
             <div>
-              <h1 className="text-lg font-extrabold text-[#0B132B]">Oromia School System</h1>
-              <p className="text-[11px] text-slate-500">Learning Today, Leading Tomorrow</p>
+              <h1 className="text-xl font-bold">Oromia School System</h1>
+              <p className="text-blue-200 text-xs">Learning Today, Leading Tomorrow</p>
             </div>
           </div>
-          <nav className="flex flex-wrap items-center gap-2 text-sm font-semibold">
-            {(["home", "packages", "exams", "portal"] as const).map((t) => (
-              <button key={t} onClick={() => setPage(t)} className={`px-3.5 py-2 rounded-xl ${page === t ? "bg-[#1E3A8A] text-white" : "text-slate-700 hover:bg-slate-100"}`}>
-                {t === "home" ? "Home" : t === "packages" ? "Course Packages" : t === "exams" ? "ESSLCE Quiz" : "School Portal"}
-              </button>
-            ))}
-            <Link href="/login" className="bg-amber-500 text-slate-950 font-bold px-4 py-2 rounded-xl ml-1">Sign In</Link>
-          </nav>
         </div>
-      </header>
 
-      {page === "home" && (
-        <section className="bg-gradient-to-r from-[#0B132B] via-[#1E3A8A] to-[#1D4ED8] text-white py-16 px-6 border-b-4 border-amber-500">
-          <div className="max-w-7xl mx-auto grid md:grid-cols-2 gap-10 items-center">
-            <div>
-              <span className="bg-amber-500/20 text-amber-300 border border-amber-400/30 text-xs font-bold px-3 py-1 rounded-full">Learning Today, Leading Tomorrow</span>
-              <h2 className="text-3xl md:text-5xl font-extrabold mt-4 mb-4 leading-tight">Empowering Future Leaders Through Quality Education</h2>
-              <p className="text-blue-100 text-sm mb-7">Access Grade 9–12 study notes, timed ESSLCE practice quizzes, and live student records in one unified platform.</p>
-              <div className="flex flex-wrap gap-3">
-                <button onClick={() => setPage("packages")} className="bg-amber-500 text-slate-950 font-bold px-6 py-3 rounded-xl">Select Course Package</button>
-                <button onClick={() => setPage("portal")} className="bg-white/10 text-white font-semibold px-6 py-3 rounded-xl border border-white/25">Open School Portal</button>
-              </div>
-            </div>
-            <div className="grid grid-cols-2 gap-4">
-              <div className="bg-white/10 p-5 rounded-2xl"><p className="text-3xl font-extrabold text-amber-400">50+</p><p className="text-xs text-blue-100">Years Experience</p></div>
-              <div className="bg-white/10 p-5 rounded-2xl"><p className="text-3xl font-extrabold text-amber-400">128+</p><p className="text-xs text-blue-100">Qualified Teachers</p></div>
-              <div className="bg-white/10 p-5 rounded-2xl"><p className="text-3xl font-extrabold text-amber-400">3,000+</p><p className="text-xs text-blue-100">Active Students</p></div>
-              <div className="bg-white/10 p-5 rounded-2xl"><p className="text-3xl font-extrabold text-amber-400">96%</p><p className="text-xs text-blue-100">ESSLCE Passing Rate</p></div>
-            </div>
-          </div>
-        </section>
-      )}
+        <div className="p-8">
+          <h2 className="text-2xl font-bold text-slate-900">
+            {mode === "signin" ? "Welcome Back" : mode === "signup" ? "Create Account" : "Reset Password"}
+          </h2>
+          <p className="text-slate-500 text-sm mt-1 mb-5">
+            {mode === "signin" ? "Sign in to access Oromia School System." : mode === "signup" ? "Register for a student or staff account." : "Enter your email to receive a reset link."}
+          </p>
 
-      {(page === "home" || page === "packages") && (
-        <section className="max-w-7xl mx-auto py-12 px-6 space-y-6">
-          <div className="flex flex-wrap justify-between items-center gap-4">
-            <div>
-              <h3 className="text-2xl font-extrabold text-[#0B132B]">Select Course Package &amp; Study Notes</h3>
-              <p className="text-xs text-slate-500">Click any subject below to read its concise study notes</p>
-            </div>
-            <select value={selectedPkg} onChange={(e) => setSelectedPkg(e.target.value)} className="px-4 py-2 bg-white border rounded-xl text-sm font-semibold">
-              <option value="all">All Packages (Grade 9–12)</option>
-              {packages.map((p) => (<option key={p.id} value={p.id}>{p.grade} ({p.stream})</option>))}
-            </select>
-          </div>
+          {msg && <div className={`p-3 rounded-xl mb-4 text-sm ${msg.ok ? "bg-emerald-50 text-emerald-700" : "bg-red-50 text-red-700"}`}>{msg.text}</div>}
 
-          {activeNote && (
-            <div className="bg-amber-50 border border-amber-300 p-5 rounded-2xl flex justify-between items-start gap-4">
-              <div>
-                <h4 className="font-bold text-[#0B132B]">{activeNote} — Concise Study Note</h4>
-                <p className="text-sm text-slate-700 mt-1">{studyNotes[activeNote]}</p>
+          <form onSubmit={handleSubmit} className="space-y-4">
+            {mode === "signup" && (
+              <input type="text" required placeholder="Full Name" value={fullName} onChange={(e) => setFullName(e.target.value)} className="w-full px-4 py-2.5 bg-slate-50 border rounded-xl" />
+            )}
+            <input type="email" required placeholder="Email Address" value={email} onChange={(e) => setEmail(e.target.value)} className="w-full px-4 py-2.5 bg-slate-50 border rounded-xl" />
+            {mode !== "forgot" && (
+              <div className="flex gap-2">
+                <input type={showPass ? "text" : "password"} required placeholder="Password" value={password} onChange={(e) => setPassword(e.target.value)} className="w-full px-4 py-2.5 bg-slate-50 border rounded-xl" />
+                <button type="button" onClick={() => setShowPass(!showPass)} className="px-3.5 bg-slate-50 border rounded-xl">{showPass ? "🙈" : "👁️"}</button>
               </div>
-              <button onClick={() => setActiveNote(null)} className="text-xs font-bold text-red-600">Close ✕</button>
-            </div>
-          )}
-
-          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
-            {filtered.map((pkg) => (
-              <div key={pkg.id} className="bg-white p-6 rounded-2xl shadow-sm border-t-4 border-[#1E3A8A]">
-                <span className="text-xs font-bold text-[#1E3A8A] bg-blue-50 px-3 py-1 rounded-full">{pkg.stream}</span>
-                <h4 className="text-xl font-bold mt-3">{pkg.grade} Package</h4>
-                <div className="flex flex-wrap gap-1.5 mt-3 mb-5">
-                  {pkg.subjects.map((sub) => (
-                    <button key={sub} onClick={() => setActiveNote(sub)} className="text-xs bg-slate-100 hover:bg-amber-100 text-slate-800 px-2.5 py-1 rounded-lg font-medium transition">
-                      {sub}
-                    </button>
-                  ))}
-                </div>
-                <button onClick={() => { setTimeLeft(300); setQuizDone(false); setQuizAns({}); setPage("exams"); }} className="w-full bg-[#1E3A8A] text-white text-xs font-bold py-3 rounded-xl">
-                  Start Timed ESSLCE Quiz →
-                </button>
+            )}
+            {mode === "signin" && (
+              <div className="text-right">
+                <button type="button" onClick={() => setMode("forgot")} className="text-xs font-semibold text-[#1E3A8A] hover:underline">Forgot Password?</button>
               </div>
-            ))}
-          </div>
-        </section>
-      )}
-      {page === "exams" && (
-        <section className="max-w-4xl mx-auto py-12 px-6 space-y-6">
-          <div className="flex flex-wrap justify-between items-center gap-4">
-            <h2 className="text-2xl font-extrabold">ESSLCE Timed Practice Quiz</h2>
-            <div className="flex items-center gap-3">
-              <span className={`px-3.5 py-2 rounded-xl text-xs font-extrabold ${timeLeft < 60 ? "bg-red-100 text-red-700" : "bg-slate-900 text-amber-400"}`}>
-                ⏱ {mins}:{secs}
-              </span>
-              <div className="flex gap-1.5 bg-white p-1 rounded-xl border">
-                <button onClick={() => { setQuizStream("natural"); setQuizAns({}); setQuizDone(false); setTimeLeft(300); }} className={`px-3 py-1.5 rounded-lg text-xs font-bold ${quizStream === "natural" ? "bg-[#1E3A8A] text-white" : "text-slate-700"}`}>Natural</button>
-                <button onClick={() => { setQuizStream("social"); setQuizAns({}); setQuizDone(false); setTimeLeft(300); }} className={`px-3 py-1.5 rounded-lg text-xs font-bold ${quizStream === "social" ? "bg-amber-500 text-slate-950" : "text-slate-700"}`}>Social</button>
-              </div>
-            </div>
-          </div>
-          {quizDone && <div className="bg-emerald-100 text-emerald-900 font-bold px-4 py-3 rounded-xl text-sm">Your Score: {quizScore} / {activeQuiz.length}</div>}
-          {activeQuiz.map((item, idx) => (
-            <div key={idx} className="bg-white p-6 rounded-2xl shadow-sm border">
-              <p className="font-bold mb-3">{item.q}</p>
-              <div className="grid sm:grid-cols-3 gap-2.5">
-                {item.opts.map((opt, oIdx) => (
-                  <button key={opt} type="button" disabled={quizDone} onClick={() => setQuizAns({ ...quizAns, [idx]: oIdx })} className={`p-3 rounded-xl text-left text-sm font-semibold border ${quizDone && oIdx === item.ans ? "bg-emerald-100 border-emerald-500" : quizAns[idx] === oIdx ? "bg-blue-100 border-[#1E3A8A]" : "bg-slate-50"}`}>{opt}</button>
-                ))}
-              </div>
-            </div>
-          ))}
-          <button onClick={() => { if (quizDone) { setQuizAns({}); setQuizDone(false); setTimeLeft(300); } else setQuizDone(true); }} className="bg-[#1E3A8A] text-white font-bold px-6 py-3 rounded-xl text-sm">{quizDone ? "Reset Quiz" : "Submit Quiz"}</button>
-        </section>
-      )}
-
-      {page === "portal" && (
-        <main className="max-w-7xl mx-auto p-6 space-y-6">
-          <div className="flex justify-between items-center">
-            <h2 className="text-xl font-extrabold">School Management Portal (Supabase Live)</h2>
-            <button onClick={() => window.print()} className="bg-amber-500 text-slate-950 text-xs font-bold px-4 py-2 rounded-xl print:hidden">Print Report</button>
-          </div>
-          <form onSubmit={addStudent} className="bg-white p-4 rounded-xl shadow-sm grid grid-cols-1 md:grid-cols-5 gap-3 print:hidden">
-            <input type="text" required placeholder="Student Full Name" value={name} onChange={(e) => setName(e.target.value)} className="px-3 py-2 border rounded-xl text-sm" />
-            <select value={grade} onChange={(e) => setGrade(e.target.value)} className="px-3 py-2 border rounded-xl text-sm"><option>Grade 9</option><option>Grade 10</option><option>Grade 11</option><option>Grade 12</option></select>
-            <select value={stream} onChange={(e) => setStream(e.target.value)} className="px-3 py-2 border rounded-xl text-sm"><option>Regular</option><option>Natural Science</option><option>Social Science</option></select>
-            <input type="number" min={0} max={100} placeholder="Score (0-100)" value={mark} onChange={(e) => setMark(e.target.value)} className="px-3 py-2 border rounded-xl text-sm" />
-            <button type="submit" className="bg-[#1E3A8A] text-white font-semibold py-2 rounded-xl text-sm">+ Add Student</button>
+            )}
+            <button type="submit" disabled={loading} className="w-full bg-[#1E3A8A] text-white font-semibold py-3 rounded-xl">
+              {loading ? "Please wait..." : mode === "signin" ? "Sign In" : mode === "signup" ? "Create Account" : "Send Reset Link"}
+            </button>
           </form>
-          <div className="bg-white rounded-xl shadow-sm overflow-hidden">
-            <table className="w-full text-left text-sm">
-              <thead className="bg-[#0B132B] text-white text-xs uppercase">
-                <tr><th className="p-3">Student Name</th><th className="p-3">Grade</th><th className="p-3">Stream</th><th className="p-3">Score</th><th className="p-3">Status</th><th className="p-3 text-right print:hidden">Action</th></tr>
-              </thead>
-              <tbody className="divide-y">
-                {loadingDb ? (
-                  <tr><td colSpan={6} className="p-4 text-center text-slate-500">Loading students from Supabase...</td></tr>
-                ) : students.map((s) => (
-                  <tr key={s.id}>
-                    <td className="p-3 font-semibold">{s.name}</td><td className="p-3">{s.grade}</td><td className="p-3">{s.stream}</td>
-                    <td className="p-3 font-bold text-[#1E3A8A]">{s.mark}%</td>
-                    <td className="p-3">
-                      <button onClick={async () => { const next = s.status === "Present" ? "Absent" : "Present"; await supabase.from("students").update({ status: next }).eq("id", s.id); setStudents(students.map((x) => (x.id === s.id ? { ...x, status: next } : x))); }} className={`px-2 py-0.5 rounded-full text-xs font-bold ${s.status === "Present" ? "bg-emerald-100 text-emerald-700" : "bg-red-100 text-red-700"}`}>{s.status}</button>
-                    </td>
-                    <td className="p-3 text-right print:hidden">
-                      <button onClick={async () => { await supabase.from("students").delete().eq("id", s.id); setStudents(students.filter((x) => x.id !== s.id)); }} className="text-red-600 text-xs font-bold">Delete</button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </main>
-      )}
 
-      <footer className="bg-[#0B132B] text-slate-300 pt-10 pb-6 px-6 text-xs print:hidden mt-12">
-        <div className="max-w-7xl mx-auto grid sm:grid-cols-3 gap-8 pb-8 border-b border-slate-800">
-          <div><h4 className="font-extrabold text-white text-base mb-2">Oromia School System</h4><p className="text-slate-400">Learning Today, Leading Tomorrow. Modern Digital Learning &amp; Secondary School Management Portal.</p></div>
-          <div><h5 className="font-bold text-white mb-2">Quick Links</h5><ul className="space-y-1.5 text-slate-400"><li><button onClick={() => setPage("home")}>Home</button></li><li><button onClick={() => setPage("packages")}>Course Packages</button></li><li><button onClick={() => setPage("exams")}>ESSLCE Quiz</button></li><li><button onClick={() => setPage("portal")}>School Portal</button></li></ul></div>
-          <div><h5 className="font-bold text-white mb-2">Contact Us</h5><p className="text-slate-400">Oromia, Ethiopia</p><p className="text-slate-400 mt-1">+251 57 555 0100</p><p className="text-slate-400 mt-1">info@oromiaschool.edu.et</p></div>
+          <div className="text-center text-sm text-slate-600 mt-5">
+            {mode === "signin" ? (
+              <p>Don&apos;t have an account? <button type="button" onClick={() => setMode("signup")} className="text-[#1E3A8A] font-semibold">Create Account</button></p>
+            ) : (
+              <p>Already have an account? <button type="button" onClick={() => setMode("signin")} className="text-[#1E3A8A] font-semibold">Sign In</button></p>
+            )}
+          </div>
         </div>
-        <p className="text-center text-slate-500 pt-5">© 2026 Oromia School System. All Rights Reserved.</p>
-      </footer>
+      </div>
     </div>
   );
 }
