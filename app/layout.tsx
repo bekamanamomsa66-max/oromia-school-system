@@ -1,4 +1,19 @@
- export const metadata = {
-  title: "Oromia School System | Academic & Student Portal",
-  description: "Oromia School Management System - Excellence in Education",
+ import type { Metadata } from "next";
+import "./globals.css";
+
+export const metadata: Metadata = {
+  title: "Oromia School System | Learning Today, Leading Tomorrow",
+  description: "Modern Digital Learning & Secondary School Management Portal",
 };
+
+export default function RootLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  return (
+    <html lang="en">
+      <body className="antialiased">{children}</body>
+    </html>
+  );
+}
