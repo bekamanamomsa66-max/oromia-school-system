@@ -72,8 +72,8 @@ export default function OromiaSchoolSystem() {
   const [filterGrade, setFilterGrade] = useState("All");
   const [editingId, setEditingId] = useState<number | null>(null);
   const [editMark, setEditMark] = useState("");
-
-const [reportStudent, setReportStudent] = useState<Student | null>(null);
+  const [isTeacher, setIsTeacher] = useState(false);
+  const [pinInput, setPinInput] = useState("");
 
   useEffect(() => {
     let active = true;
@@ -239,24 +239,67 @@ const [reportStudent, setReportStudent] = useState<Student | null>(null);
       )}
       {page === "portal" && (
         <main className="max-w-7xl mx-auto p-6 space-y-6">
-          <div className="flex flex-wrap justify-between items-center gap-4">
-            <h2 className="text-xl font-extrabold">School Management Portal</h2>
-            <button onClick={() => window.print()} className="bg-amber-500 text-slate-950 text-xs font-bold px-4 py-2 rounded-xl print:hidden">
-              Print Report
-            </button>
+          <div className="flex flex-wrap justify-between items-center gap-4 bg-white p-4 rounded-xl shadow-sm border">
+            <div>
+              <h2 className="text-xl font-extrabold">School Management Portal</h2>
+              <p className="text-xs text-slate-500">
+                {isTeacher ? "Teacher Mode (Barsiisaa - Guutuu)" : "View Only Mode (Barataa - Ilaaluu Qofa)"}
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2 print:hidden">
+              {!isTeacher ? (
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    if (pinInput === "1234") {
+                      setIsTeacher(true);
+                      setPinInput("");
+                    } else {
+                      alert("PIN dogoggoraa dha! (PIN: 1234)");
+                    }
+                  }}
+                  className="flex items-center gap-2"
+                >
+                  <input
+                    type="password"
+                    placeholder="Teacher PIN (1234)"
+                    value={pinInput}
+                    onChange={(e) => setPinInput(e.target.value)}
+                    className="px-3 py-1.5 border rounded-xl text-xs w-36"
+                  />
+                  <button type="submit" className="bg-[#1E3A8A] text-white text-xs font-bold px-3 py-1.5 rounded-xl">
+                    Unlock
+                  </button>
+                </form>
+              ) : (
+                <button
+                  onClick={() => setIsTeacher(false)}
+                  className="bg-red-50 text-red-600 border border-red-200 text-xs font-bold px-3 py-1.5 rounded-xl"
+                >
+                  Lock Portal
+                </button>
+              )}
+
+              <button onClick={() => window.print()} className="bg-amber-500 text-slate-950 text-xs font-bold px-4 py-1.5 rounded-xl">
+                Print Report
+              </button>
+            </div>
           </div>
 
-          <form onSubmit={addStudent} className="bg-white p-4 rounded-xl shadow-sm grid grid-cols-1 md:grid-cols-5 gap-3 print:hidden">
-            <input type="text" required placeholder="Student Full Name" value={name} onChange={(e) => setName(e.target.value)} className="px-3 py-2 border rounded-xl text-sm" />
-            <select value={grade} onChange={(e) => setGrade(e.target.value)} className="px-3 py-2 border rounded-xl text-sm">
-              <option>Grade 9</option><option>Grade 10</option><option>Grade 11</option><option>Grade 12</option>
-            </select>
-            <select value={stream} onChange={(e) => setStream(e.target.value)} className="px-3 py-2 border rounded-xl text-sm">
-              <option>Regular</option><option>Natural Science</option><option>Social Science</option>
-            </select>
-            <input type="number" min={0} max={100} placeholder="Score (0-100)" value={mark} onChange={(e) => setMark(e.target.value)} className="px-3 py-2 border rounded-xl text-sm" />
-            <button type="submit" className="bg-[#1E3A8A] text-white font-semibold py-2 rounded-xl text-sm">+ Add Student</button>
-          </form>
+          {isTeacher && (
+            <form onSubmit={addStudent} className="bg-white p-4 rounded-xl shadow-sm grid grid-cols-1 md:grid-cols-5 gap-3 print:hidden">
+              <input type="text" required placeholder="Student Full Name" value={name} onChange={(e) => setName(e.target.value)} className="px-3 py-2 border rounded-xl text-sm" />
+              <select value={grade} onChange={(e) => setGrade(e.target.value)} className="px-3 py-2 border rounded-xl text-sm">
+                <option>Grade 9</option><option>Grade 10</option><option>Grade 11</option><option>Grade 12</option>
+              </select>
+              <select value={stream} onChange={(e) => setStream(e.target.value)} className="px-3 py-2 border rounded-xl text-sm">
+                <option>Regular</option><option>Natural Science</option><option>Social Science</option>
+              </select>
+              <input type="number" min={0} max={100} placeholder="Score (0-100)" value={mark} onChange={(e) => setMark(e.target.value)} className="px-3 py-2 border rounded-xl text-sm" />
+              <button type="submit" className="bg-[#1E3A8A] text-white font-semibold py-2 rounded-xl text-sm">+ Add Student</button>
+            </form>
+          )}
 
           <div className="bg-white p-4 rounded-xl shadow-sm flex flex-wrap gap-3 items-center justify-between print:hidden">
             <input
@@ -285,8 +328,7 @@ const [reportStudent, setReportStudent] = useState<Student | null>(null);
                   <th className="p-3">Stream</th>
                   <th className="p-3">Score</th>
                   <th className="p-3">Status</th>
-                 
-                 <th className="p-3 text-right print:hidden">Action</th>
+                  {isTeacher && <th className="p-3 text-right print:hidden">Action</th>}
                 </tr>
               </thead>
               <tbody className="divide-y">
@@ -301,7 +343,7 @@ const [reportStudent, setReportStudent] = useState<Student | null>(null);
                       <td className="p-3">{s.grade}</td>
                       <td className="p-3">{s.stream}</td>
                       <td className="p-3 font-bold text-[#1E3A8A]">
-                        {editingId === s.id ? (
+                        {isTeacher && editingId === s.id ? (
                           <input
                             type="number"
                             min={0}
@@ -316,7 +358,9 @@ const [reportStudent, setReportStudent] = useState<Student | null>(null);
                       </td>
                       <td className="p-3">
                         <button
+                          disabled={!isTeacher}
                           onClick={async () => {
+                            if (!isTeacher) return;
                             const next = s.status === "Present" ? "Absent" : "Present";
                             await supabase.from("students").update({ status: next }).eq("id", s.id);
                             setStudents(students.map((x) => (x.id === s.id ? { ...x, status: next } : x)));
@@ -326,30 +370,32 @@ const [reportStudent, setReportStudent] = useState<Student | null>(null);
                           {s.status}
                         </button>
                       </td>
-                      <td className="p-3 text-right space-x-3 print:hidden">
-                        {editingId === s.id ? (
-                          <>
-                            <button onClick={() => updateMark(s.id)} className="text-emerald-600 text-xs font-bold">Save</button>
-                            <button onClick={() => setEditingId(null)} className="text-slate-500 text-xs font-bold">Cancel</button>
-                          </>
-                        ) : (
+                      {isTeacher && (
+                        <td className="p-3 text-right space-x-3 print:hidden">
+                          {editingId === s.id ? (
+                            <>
+                              <button onClick={() => updateMark(s.id)} className="text-emerald-600 text-xs font-bold">Save</button>
+                              <button onClick={() => setEditingId(null)} className="text-slate-500 text-xs font-bold">Cancel</button>
+                            </>
+                          ) : (
+                            <button
+                              onClick={() => { setEditingId(s.id); setEditMark(String(s.mark)); }}
+                              className="text-blue-600 text-xs font-bold"
+                            >
+                              Edit
+                            </button>
+                          )}
                           <button
-                            onClick={() => { setEditingId(s.id); setEditMark(String(s.mark)); }}
-                            className="text-blue-600 text-xs font-bold"
+                            onClick={async () => {
+                              await supabase.from("students").delete().eq("id", s.id);
+                              setStudents(students.filter((x) => x.id !== s.id));
+                            }}
+                            className="text-red-600 text-xs font-bold"
                           >
-                            Edit
+                            Delete
                           </button>
-                        )}
-                        <button
-                          onClick={async () => {
-                            await supabase.from("students").delete().eq("id", s.id);
-                            setStudents(students.filter((x) => x.id !== s.id));
-                          }}
-                          className="text-red-600 text-xs font-bold"
-                        >
-                          Delete
-                        </button>
-                      </td>
+                        </td>
+                      )}
                     </tr>
                   ))
                 )}
@@ -357,56 +403,6 @@ const [reportStudent, setReportStudent] = useState<Student | null>(null);
             </table>
           </div>
         </main>
-      )}
-      {reportStudent && (
-        <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4 print:static print:bg-white print:p-0">
-          <div className="bg-white max-w-lg w-full rounded-2xl p-8 border-4 border-[#1E3A8A] shadow-2xl space-y-6 print:shadow-none print:max-w-full">
-            <div className="flex items-center justify-between border-b-2 border-amber-500 pb-4">
-              <div className="flex items-center gap-3">
-                <div className="w-12 h-12 rounded-xl bg-[#1E3A8A] text-amber-400 flex items-center justify-center font-extrabold text-lg">OSS</div>
-                <div>
-                  <h3 className="text-lg font-extrabold text-[#0B132B]">Oromia School System</h3>
-                  <p className="text-xs text-slate-500">Official Student Academic Report Card</p>
-                </div>
-              </div>
-              <span className="text-xs font-bold bg-blue-50 text-[#1E3A8A] px-3 py-1 rounded-full">2026 E.C</span>
-            </div>
-
-            <div className="grid grid-cols-2 gap-4 text-sm bg-slate-50 p-4 rounded-xl">
-              <div><span className="text-xs text-slate-500 block">Student Name</span><span className="font-bold text-[#0B132B]">{reportStudent.name}</span></div>
-              <div><span className="text-xs text-slate-500 block">Grade &amp; Stream</span><span className="font-bold">{reportStudent.grade} ({reportStudent.stream})</span></div>
-              <div><span className="text-xs text-slate-500 block">Attendance Status</span><span className="font-bold text-emerald-700">{reportStudent.status}</span></div>
-              <div><span className="text-xs text-slate-500 block">Academic Remark</span><span className="font-bold text-[#1E3A8A]">{reportStudent.mark >= 50 ? "PROMOTED (Darbeera)" : "NEEDS SUPPORT"}</span></div>
-            </div>
-
-            <div className="border rounded-xl overflow-hidden">
-              <table className="w-full text-sm text-left">
-                <thead className="bg-[#0B132B] text-white text-xs">
-                  <tr><th className="p-3">Evaluation</th><th className="p-3">Score</th><th className="p-3">Letter Grade</th></tr>
-                </thead>
-                <tbody>
-                  <tr>
-                    <td className="p-3 font-semibold">Overall Average</td>
-                    <td className="p-3 font-extrabold text-[#1E3A8A] text-base">{reportStudent.mark}%</td>
-                    <td className="p-3 font-extrabold text-amber-600">
-                      {reportStudent.mark >= 90 ? "A+" : reportStudent.mark >= 80 ? "A" : reportStudent.mark >= 70 ? "B" : reportStudent.mark >= 50 ? "C" : "F"}
-                    </td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-
-            <div className="flex justify-between pt-6 text-xs text-slate-500 border-t">
-              <div>Teacher Signature: ______________</div>
-              <div>Director Stamp: ______________</div>
-            </div>
-
-            <div className="flex justify-end gap-3 print:hidden">
-              <button onClick={() => setReportStudent(null)} className="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold">Close</button>
-              <button onClick={() => window.print()} className="px-5 py-2 rounded-xl bg-[#1E3A8A] text-white text-xs font-bold">Print Report Card</button>
-            </div>
-          </div>
-        </div>
       )}
 
       <footer className="bg-[#0B132B] text-slate-300 pt-10 pb-6 px-6 text-xs print:hidden mt-12">
