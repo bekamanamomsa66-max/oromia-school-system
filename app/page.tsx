@@ -73,6 +73,8 @@ export default function OromiaSchoolSystem() {
   const [editingId, setEditingId] = useState<number | null>(null);
   const [editMark, setEditMark] = useState("");
 
+const [reportStudent, setReportStudent] = useState<Student | null>(null);
+
   useEffect(() => {
     let active = true;
     supabase.from("students").select("*").order("id", { ascending: false }).then(({ data }) => {
@@ -283,7 +285,8 @@ export default function OromiaSchoolSystem() {
                   <th className="p-3">Stream</th>
                   <th className="p-3">Score</th>
                   <th className="p-3">Status</th>
-                  <th className="p-3 text-right print:hidden">Action</th>
+                 
+                 <th className="p-3 text-right print:hidden">Action</th>
                 </tr>
               </thead>
               <tbody className="divide-y">
@@ -354,6 +357,56 @@ export default function OromiaSchoolSystem() {
             </table>
           </div>
         </main>
+      )}
+      {reportStudent && (
+        <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4 print:static print:bg-white print:p-0">
+          <div className="bg-white max-w-lg w-full rounded-2xl p-8 border-4 border-[#1E3A8A] shadow-2xl space-y-6 print:shadow-none print:max-w-full">
+            <div className="flex items-center justify-between border-b-2 border-amber-500 pb-4">
+              <div className="flex items-center gap-3">
+                <div className="w-12 h-12 rounded-xl bg-[#1E3A8A] text-amber-400 flex items-center justify-center font-extrabold text-lg">OSS</div>
+                <div>
+                  <h3 className="text-lg font-extrabold text-[#0B132B]">Oromia School System</h3>
+                  <p className="text-xs text-slate-500">Official Student Academic Report Card</p>
+                </div>
+              </div>
+              <span className="text-xs font-bold bg-blue-50 text-[#1E3A8A] px-3 py-1 rounded-full">2026 E.C</span>
+            </div>
+
+            <div className="grid grid-cols-2 gap-4 text-sm bg-slate-50 p-4 rounded-xl">
+              <div><span className="text-xs text-slate-500 block">Student Name</span><span className="font-bold text-[#0B132B]">{reportStudent.name}</span></div>
+              <div><span className="text-xs text-slate-500 block">Grade &amp; Stream</span><span className="font-bold">{reportStudent.grade} ({reportStudent.stream})</span></div>
+              <div><span className="text-xs text-slate-500 block">Attendance Status</span><span className="font-bold text-emerald-700">{reportStudent.status}</span></div>
+              <div><span className="text-xs text-slate-500 block">Academic Remark</span><span className="font-bold text-[#1E3A8A]">{reportStudent.mark >= 50 ? "PROMOTED (Darbeera)" : "NEEDS SUPPORT"}</span></div>
+            </div>
+
+            <div className="border rounded-xl overflow-hidden">
+              <table className="w-full text-sm text-left">
+                <thead className="bg-[#0B132B] text-white text-xs">
+                  <tr><th className="p-3">Evaluation</th><th className="p-3">Score</th><th className="p-3">Letter Grade</th></tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td className="p-3 font-semibold">Overall Average</td>
+                    <td className="p-3 font-extrabold text-[#1E3A8A] text-base">{reportStudent.mark}%</td>
+                    <td className="p-3 font-extrabold text-amber-600">
+                      {reportStudent.mark >= 90 ? "A+" : reportStudent.mark >= 80 ? "A" : reportStudent.mark >= 70 ? "B" : reportStudent.mark >= 50 ? "C" : "F"}
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div className="flex justify-between pt-6 text-xs text-slate-500 border-t">
+              <div>Teacher Signature: ______________</div>
+              <div>Director Stamp: ______________</div>
+            </div>
+
+            <div className="flex justify-end gap-3 print:hidden">
+              <button onClick={() => setReportStudent(null)} className="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold">Close</button>
+              <button onClick={() => window.print()} className="px-5 py-2 rounded-xl bg-[#1E3A8A] text-white text-xs font-bold">Print Report Card</button>
+            </div>
+          </div>
+        </div>
       )}
 
       <footer className="bg-[#0B132B] text-slate-300 pt-10 pb-6 px-6 text-xs print:hidden mt-12">
