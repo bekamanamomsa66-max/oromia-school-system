@@ -52,7 +52,6 @@ const quizBank = {
     { q: "3. [History] In which year (E.C) did the Battle of Adwa take place?", opts: ["1888 E.C", "1896 E.C", "1900 E.C"], ans: 0 },
   ],
 };
-
 export default function OromiaSchoolSystem() {
   const [page, setPage] = useState<"home" | "packages" | "exams" | "portal">("home");
   const [selectedPkg, setSelectedPkg] = useState("all");
@@ -61,12 +60,18 @@ export default function OromiaSchoolSystem() {
   const [quizAns, setQuizAns] = useState<Record<number, number>>({});
   const [quizDone, setQuizDone] = useState(false);
   const [timeLeft, setTimeLeft] = useState(300);
+
   const [students, setStudents] = useState<Student[]>([]);
   const [loadingDb, setLoadingDb] = useState(true);
   const [name, setName] = useState("");
   const [grade, setGrade] = useState("Grade 9");
   const [stream, setStream] = useState("Regular");
   const [mark, setMark] = useState("");
+
+  const [searchTerm, setSearchTerm] = useState("");
+  const [filterGrade, setFilterGrade] = useState("All");
+  const [editingId, setEditingId] = useState<number | null>(null);
+  const [editMark, setEditMark] = useState("");
 
   useEffect(() => {
     let active = true;
@@ -87,6 +92,7 @@ export default function OromiaSchoolSystem() {
     }, 1000);
     return () => clearInterval(timer);
   }, [page, quizDone]);
+
   const addStudent = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim()) return;
@@ -101,6 +107,21 @@ export default function OromiaSchoolSystem() {
       setMark("");
     }
   };
+
+  const updateMark = async (id: number) => {
+    const newScore = Math.min(100, Math.max(0, Number(editMark) || 0));
+    const { error } = await supabase.from("students").update({ mark: newScore }).eq("id", id);
+    if (!error) {
+      setStudents(students.map((s) => (s.id === id ? { ...s, mark: newScore } : s)));
+      setEditingId(null);
+    }
+  };
+
+  const filteredStudents = students.filter((s) => {
+    const matchName = s.name.toLowerCase().includes(searchTerm.toLowerCase());
+    const matchGrade = filterGrade === "All" || s.grade === filterGrade;
+    return matchName && matchGrade;
+  });
 
   const filtered = selectedPkg === "all" ? packages : packages.filter((p) => p.id === selectedPkg);
   const activeQuiz = quizBank[quizStream];
@@ -128,7 +149,6 @@ export default function OromiaSchoolSystem() {
           </nav>
         </div>
       </header>
-
       {page === "home" && (
         <section className="bg-gradient-to-r from-[#0B132B] via-[#1E3A8A] to-[#1D4ED8] text-white py-16 px-6 border-b-4 border-amber-500">
           <div className="max-w-7xl mx-auto grid md:grid-cols-2 gap-10 items-center">
@@ -163,7 +183,6 @@ export default function OromiaSchoolSystem() {
               {packages.map((p) => (<option key={p.id} value={p.id}>{p.grade} ({p.stream})</option>))}
             </select>
           </div>
-
           {activeNote && (
             <div className="bg-amber-50 border border-amber-300 p-5 rounded-2xl flex justify-between items-start gap-4">
               <div>
@@ -173,7 +192,6 @@ export default function OromiaSchoolSystem() {
               <button onClick={() => setActiveNote(null)} className="text-xs font-bold text-red-600">Close ✕</button>
             </div>
           )}
-
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
             {filtered.map((pkg) => (
               <div key={pkg.id} className="bg-white p-6 rounded-2xl shadow-sm border-t-4 border-[#1E3A8A]">
@@ -181,27 +199,22 @@ export default function OromiaSchoolSystem() {
                 <h4 className="text-xl font-bold mt-3">{pkg.grade} Package</h4>
                 <div className="flex flex-wrap gap-1.5 mt-3 mb-5">
                   {pkg.subjects.map((sub) => (
-                    <button key={sub} onClick={() => setActiveNote(sub)} className="text-xs bg-slate-100 hover:bg-amber-100 text-slate-800 px-2.5 py-1 rounded-lg font-medium transition">
-                      {sub}
-                    </button>
+                    <button key={sub} onClick={() => setActiveNote(sub)} className="text-xs bg-slate-100 hover:bg-amber-100 text-slate-800 px-2.5 py-1 rounded-lg font-medium transition">{sub}</button>
                   ))}
                 </div>
-                <button onClick={() => { setTimeLeft(300); setQuizDone(false); setQuizAns({}); setPage("exams"); }} className="w-full bg-[#1E3A8A] text-white text-xs font-bold py-3 rounded-xl">
-                  Start Timed ESSLCE Quiz →
-                </button>
+                <button onClick={() => { setTimeLeft(300); setQuizDone(false); setQuizAns({}); setPage("exams"); }} className="w-full bg-[#1E3A8A] text-white text-xs font-bold py-3 rounded-xl">Start Timed ESSLCE Quiz →</button>
               </div>
             ))}
           </div>
         </section>
       )}
+
       {page === "exams" && (
         <section className="max-w-4xl mx-auto py-12 px-6 space-y-6">
           <div className="flex flex-wrap justify-between items-center gap-4">
             <h2 className="text-2xl font-extrabold">ESSLCE Timed Practice Quiz</h2>
             <div className="flex items-center gap-3">
-              <span className={`px-3.5 py-2 rounded-xl text-xs font-extrabold ${timeLeft < 60 ? "bg-red-100 text-red-700" : "bg-slate-900 text-amber-400"}`}>
-                ⏱ {mins}:{secs}
-              </span>
+              <span className={`px-3.5 py-2 rounded-xl text-xs font-extrabold ${timeLeft < 60 ? "bg-red-100 text-red-700" : "bg-slate-900 text-amber-400"}`}>⏱ {mins}:{secs}</span>
               <div className="flex gap-1.5 bg-white p-1 rounded-xl border">
                 <button onClick={() => { setQuizStream("natural"); setQuizAns({}); setQuizDone(false); setTimeLeft(300); }} className={`px-3 py-1.5 rounded-lg text-xs font-bold ${quizStream === "natural" ? "bg-[#1E3A8A] text-white" : "text-slate-700"}`}>Natural</button>
                 <button onClick={() => { setQuizStream("social"); setQuizAns({}); setQuizDone(false); setTimeLeft(300); }} className={`px-3 py-1.5 rounded-lg text-xs font-bold ${quizStream === "social" ? "bg-amber-500 text-slate-950" : "text-slate-700"}`}>Social</button>
@@ -222,40 +235,121 @@ export default function OromiaSchoolSystem() {
           <button onClick={() => { if (quizDone) { setQuizAns({}); setQuizDone(false); setTimeLeft(300); } else setQuizDone(true); }} className="bg-[#1E3A8A] text-white font-bold px-6 py-3 rounded-xl text-sm">{quizDone ? "Reset Quiz" : "Submit Quiz"}</button>
         </section>
       )}
-
       {page === "portal" && (
         <main className="max-w-7xl mx-auto p-6 space-y-6">
-          <div className="flex justify-between items-center">
+          <div className="flex flex-wrap justify-between items-center gap-4">
             <h2 className="text-xl font-extrabold">School Management Portal</h2>
-            <button onClick={() => window.print()} className="bg-amber-500 text-slate-950 text-xs font-bold px-4 py-2 rounded-xl print:hidden">Print Report</button>
+            <button onClick={() => window.print()} className="bg-amber-500 text-slate-950 text-xs font-bold px-4 py-2 rounded-xl print:hidden">
+              Print Report
+            </button>
           </div>
+
           <form onSubmit={addStudent} className="bg-white p-4 rounded-xl shadow-sm grid grid-cols-1 md:grid-cols-5 gap-3 print:hidden">
             <input type="text" required placeholder="Student Full Name" value={name} onChange={(e) => setName(e.target.value)} className="px-3 py-2 border rounded-xl text-sm" />
-            <select value={grade} onChange={(e) => setGrade(e.target.value)} className="px-3 py-2 border rounded-xl text-sm"><option>Grade 9</option><option>Grade 10</option><option>Grade 11</option><option>Grade 12</option></select>
-            <select value={stream} onChange={(e) => setStream(e.target.value)} className="px-3 py-2 border rounded-xl text-sm"><option>Regular</option><option>Natural Science</option><option>Social Science</option></select>
+            <select value={grade} onChange={(e) => setGrade(e.target.value)} className="px-3 py-2 border rounded-xl text-sm">
+              <option>Grade 9</option><option>Grade 10</option><option>Grade 11</option><option>Grade 12</option>
+            </select>
+            <select value={stream} onChange={(e) => setStream(e.target.value)} className="px-3 py-2 border rounded-xl text-sm">
+              <option>Regular</option><option>Natural Science</option><option>Social Science</option>
+            </select>
             <input type="number" min={0} max={100} placeholder="Score (0-100)" value={mark} onChange={(e) => setMark(e.target.value)} className="px-3 py-2 border rounded-xl text-sm" />
             <button type="submit" className="bg-[#1E3A8A] text-white font-semibold py-2 rounded-xl text-sm">+ Add Student</button>
           </form>
+
+          <div className="bg-white p-4 rounded-xl shadow-sm flex flex-wrap gap-3 items-center justify-between print:hidden">
+            <input
+              type="text"
+              placeholder="Maqaa barataatiin barbaadi (Search)..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              className="px-4 py-2 border rounded-xl text-sm flex-1 min-w-[220px]"
+            />
+            <select value={filterGrade} onChange={(e) => setFilterGrade(e.target.value)} className="px-4 py-2 border rounded-xl text-sm font-semibold">
+              <option value="All">Kutaa Hunda (All Grades)</option>
+              <option value="Grade 9">Grade 9</option>
+              <option value="Grade 10">Grade 10</option>
+              <option value="Grade 11">Grade 11</option>
+              <option value="Grade 12">Grade 12</option>
+            </select>
+            <span className="text-xs font-bold text-slate-500">Total: {filteredStudents.length}</span>
+          </div>
+
           <div className="bg-white rounded-xl shadow-sm overflow-hidden">
             <table className="w-full text-left text-sm">
               <thead className="bg-[#0B132B] text-white text-xs uppercase">
-                <tr><th className="p-3">Student Name</th><th className="p-3">Grade</th><th className="p-3">Stream</th><th className="p-3">Score</th><th className="p-3">Status</th><th className="p-3 text-right print:hidden">Action</th></tr>
+                <tr>
+                  <th className="p-3">Student Name</th>
+                  <th className="p-3">Grade</th>
+                  <th className="p-3">Stream</th>
+                  <th className="p-3">Score</th>
+                  <th className="p-3">Status</th>
+                  <th className="p-3 text-right print:hidden">Action</th>
+                </tr>
               </thead>
               <tbody className="divide-y">
                 {loadingDb ? (
                   <tr><td colSpan={6} className="p-4 text-center text-slate-500">Loading students...</td></tr>
-                ) : students.map((s) => (
-                  <tr key={s.id}>
-                    <td className="p-3 font-semibold">{s.name}</td><td className="p-3">{s.grade}</td><td className="p-3">{s.stream}</td>
-                    <td className="p-3 font-bold text-[#1E3A8A]">{s.mark}%</td>
-                    <td className="p-3">
-                      <button onClick={async () => { const next = s.status === "Present" ? "Absent" : "Present"; await supabase.from("students").update({ status: next }).eq("id", s.id); setStudents(students.map((x) => (x.id === s.id ? { ...x, status: next } : x))); }} className={`px-2 py-0.5 rounded-full text-xs font-bold ${s.status === "Present" ? "bg-emerald-100 text-emerald-700" : "bg-red-100 text-red-700"}`}>{s.status}</button>
-                    </td>
-                    <td className="p-3 text-right print:hidden">
-                      <button onClick={async () => { await supabase.from("students").delete().eq("id", s.id); setStudents(students.filter((x) => x.id !== s.id)); }} className="text-red-600 text-xs font-bold">Delete</button>
-                    </td>
-                  </tr>
-                ))}
+                ) : filteredStudents.length === 0 ? (
+                  <tr><td colSpan={6} className="p-4 text-center text-slate-500">Barataan barbaadame hin argamne.</td></tr>
+                ) : (
+                  filteredStudents.map((s) => (
+                    <tr key={s.id}>
+                      <td className="p-3 font-semibold">{s.name}</td>
+                      <td className="p-3">{s.grade}</td>
+                      <td className="p-3">{s.stream}</td>
+                      <td className="p-3 font-bold text-[#1E3A8A]">
+                        {editingId === s.id ? (
+                          <input
+                            type="number"
+                            min={0}
+                            max={100}
+                            value={editMark}
+                            onChange={(e) => setEditMark(e.target.value)}
+                            className="w-20 px-2 py-1 border rounded-lg text-sm"
+                          />
+                        ) : (
+                          `${s.mark}%`
+                        )}
+                      </td>
+                      <td className="p-3">
+                        <button
+                          onClick={async () => {
+                            const next = s.status === "Present" ? "Absent" : "Present";
+                            await supabase.from("students").update({ status: next }).eq("id", s.id);
+                            setStudents(students.map((x) => (x.id === s.id ? { ...x, status: next } : x)));
+                          }}
+                          className={`px-2 py-0.5 rounded-full text-xs font-bold ${s.status === "Present" ? "bg-emerald-100 text-emerald-700" : "bg-red-100 text-red-700"}`}
+                        >
+                          {s.status}
+                        </button>
+                      </td>
+                      <td className="p-3 text-right space-x-3 print:hidden">
+                        {editingId === s.id ? (
+                          <>
+                            <button onClick={() => updateMark(s.id)} className="text-emerald-600 text-xs font-bold">Save</button>
+                            <button onClick={() => setEditingId(null)} className="text-slate-500 text-xs font-bold">Cancel</button>
+                          </>
+                        ) : (
+                          <button
+                            onClick={() => { setEditingId(s.id); setEditMark(String(s.mark)); }}
+                            className="text-blue-600 text-xs font-bold"
+                          >
+                            Edit
+                          </button>
+                        )}
+                        <button
+                          onClick={async () => {
+                            await supabase.from("students").delete().eq("id", s.id);
+                            setStudents(students.filter((x) => x.id !== s.id));
+                          }}
+                          className="text-red-600 text-xs font-bold"
+                        >
+                          Delete
+                        </button>
+                      </td>
+                    </tr>
+                  ))
+                )}
               </tbody>
             </table>
           </div>
