@@ -39,19 +39,30 @@ const packages = [
   { id: "g12n", grade: "Grade 12", stream: "Natural Science", subjects: ["Physics", "Chemistry", "Biology", "Mathematics", "SAT Prep", "English"] },
   { id: "g12s", grade: "Grade 12", stream: "Social Science", subjects: ["Economics", "Geography", "History", "Mathematics", "SAT Prep", "English"] },
 ];
-
 const quizBank = {
   natural: [
     { q: "1. [Biology] Which organelle is known as the powerhouse of the cell?", opts: ["Nucleus", "Mitochondria", "Ribosome"], ans: 1 },
     { q: "2. [Physics] What is the SI unit of electric current?", opts: ["Volt", "Ohm", "Ampere"], ans: 2 },
     { q: "3. [Chemistry] What is the atomic number of Carbon?", opts: ["6", "12", "14"], ans: 0 },
+    { q: "4. [Mathematics] What is the derivative of f(x) = x² + 3x?", opts: ["2x + 3", "x + 3", "2x²"], ans: 0 },
+    { q: "5. [Biology] Which blood cells are responsible for fighting infections?", opts: ["Red blood cells", "White blood cells", "Platelets"], ans: 1 },
+    { q: "6. [Physics] According to Newton's second law, Force (F) equals:", opts: ["m / a", "m × a", "m + a"], ans: 1 },
+    { q: "7. [Chemistry] Which gas is most abundant in Earth's atmosphere?", opts: ["Oxygen", "Carbon Dioxide", "Nitrogen"], ans: 2 },
+    { q: "8. [English] Choose the correct passive form: 'The teacher praised the student.'", opts: ["The student was praised by the teacher.", "The student is praised by the teacher.", "The student praised the teacher."], ans: 0 },
   ],
   social: [
     { q: "1. [Geography] Which river is the longest in Africa?", opts: ["Nile", "Awash", "Congo"], ans: 0 },
-    { q: "2. [Economics] Study of individual consumers and firms is called:", opts: ["Macroeconomics", "Microeconomics", "Econometrics"], ans: 1 },
+    { q: "2. [Economics] The study of individual consumers and firms is called:", opts: ["Macroeconomics", "Microeconomics", "Econometrics"], ans: 1 },
     { q: "3. [History] In which year (E.C) did the Battle of Adwa take place?", opts: ["1888 E.C", "1896 E.C", "1900 E.C"], ans: 0 },
+    { q: "4. [Mathematics] If 2x - 4 = 10, what is the value of x?", opts: ["3", "7", "14"], ans: 1 },
+    { q: "5. [Geography] Which layer of the atmosphere contains the ozone layer?", opts: ["Troposphere", "Stratosphere", "Mesosphere"], ans: 1 },
+    { q: "6. [Economics] A sustained increase in the general price level of goods is:", opts: ["Deflation", "Inflation", "Recession"], ans: 1 },
+    { q: "7. [History] Which ancient Ethiopian kingdom had its capital in northern Tigray?", opts: ["Aksumite Kingdom", "Zagwe Dynasty", "Kingdom of Kaffa"], ans: 0 },
+    { q: "8. [English] Identify the synonym of the word 'Abundant':", opts: ["Scarce", "Plentiful", "Empty"], ans: 1 },
   ],
 };
+
+
 export default function OromiaSchoolSystem() {
   const [page, setPage] = useState<"home" | "packages" | "exams" | "portal">("home");
   const [selectedPkg, setSelectedPkg] = useState("all");
