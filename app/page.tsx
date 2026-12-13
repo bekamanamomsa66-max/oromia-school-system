@@ -1,7 +1,7 @@
  "use client";
 
 import React, { useState, useEffect } from "react";
-import { createClient } from "@supabase/supabase-js";
+import { createClient, User } from "@supabase/supabase-js";
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || "";
 const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || "";
@@ -19,6 +19,16 @@ interface Student {
 }
 
 export default function OromiaSchoolSystem() {
+  const [user, setUser] = useState<User | null>(null);
+  const [authLoading, setAuthLoading] = useState<boolean>(true);
+  const [authMode, setAuthMode] = useState<"login" | "register" | "forgot">("login");
+
+  const [fullName, setFullName] = useState<string>("");
+  const [loginEmail, setLoginEmail] = useState<string>("");
+  const [loginPassword, setLoginPassword] = useState<string>("");
+  const [authError, setAuthError] = useState<string>("");
+  const [authSuccess, setAuthSuccess] = useState<string>("");
+
   const [students, setStudents] = useState<Student[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
 
@@ -39,8 +49,26 @@ export default function OromiaSchoolSystem() {
 
   const [reportStudent, setReportStudent] = useState<Student | null>(null);
   useEffect(() => {
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      setUser(session?.user ?? null);
+      setAuthLoading(false);
+    });
+
+    const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
+      setUser(session?.user ?? null);
+    });
+
+    return () => {
+      listener.subscription.unsubscribe();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!user) return;
     let isMounted = true;
+
     const loadStudents = async () => {
+      setLoading(true);
       const { data, error } = await supabase
         .from("students")
         .select("*")
@@ -53,11 +81,67 @@ export default function OromiaSchoolSystem() {
         setLoading(false);
       }
     };
+
     loadStudents();
     return () => {
       isMounted = false;
     };
-  }, []);
+  }, [user]);
+
+  const handleRegister = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setAuthError("");
+    setAuthSuccess("");
+
+    const { error } = await supabase.auth.signUp({
+      email: loginEmail.trim(),
+      password: loginPassword,
+      options: { data: { full_name: fullName.trim() } },
+    });
+
+    if (error) {
+      setAuthError("Galmaa'uun hin danda'amne: " + error.message);
+    } else {
+      setAuthSuccess("Milkaa'inaan galmoofteetta! Amma Email fi Password keetiin seeni.");
+      setAuthMode("login");
+      setLoginPassword("");
+    }
+  };
+
+  const handleLogin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setAuthError("");
+    setAuthSuccess("");
+
+    const { error } = await supabase.auth.signInWithPassword({
+      email: loginEmail.trim(),
+      password: loginPassword,
+    });
+
+    if (error) {
+      setAuthError("Email ykn Password dogoggoraa dha!");
+    }
+  };
+
+  const handleForgotPassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setAuthError("");
+    setAuthSuccess("");
+
+    const { error } = await supabase.auth.resetPasswordForEmail(loginEmail.trim(), {
+      redirectTo: window.location.origin,
+    });
+
+    if (error) {
+      setAuthError("Ergaan hin ergamne: " + error.message);
+    } else {
+      setAuthSuccess("Linkiin password haaraa ittiin uummattu gara Email keetti ergameera!");
+    }
+  };
+
+  const handleLogout = async () => {
+    await supabase.auth.signOut();
+  };
 
   const handleFilterChange = (grade: string) => {
     setSelectedGradeFilter(grade);
@@ -140,17 +224,186 @@ export default function OromiaSchoolSystem() {
     totalStudents > 0
       ? [...students].sort((a, b) => (b.score || 0) - (a.score || 0))[0]
       : null;
+  if (authLoading) {
+    return (
+      <div className="min-h-screen bg-zinc-950 flex items-center justify-center text-amber-400 font-bold">
+        OSS Nageenya Mirkaneessaa Jira...
+      </div>
+    );
+  }
+
+  if (!user) {
+    return (
+      <div className="min-h-screen bg-stone-100 flex flex-col justify-between">
+        <div className="h-2.5 w-full flex">
+          <div className="w-1/3 bg-red-600"></div>
+          <div className="w-1/3 bg-emerald-700"></div>
+          <div className="w-1/3 bg-zinc-950"></div>
+        </div>
+
+        <div className="max-w-md w-full mx-auto bg-white p-8 rounded-2xl shadow-xl border-t-4 border-emerald-700 my-auto">
+          <div className="text-center mb-6">
+            <div className="w-16 h-16 mx-auto rounded-2xl bg-gradient-to-br from-amber-400 to-yellow-600 text-zinc-950 flex items-center justify-center font-black text-2xl shadow-md border-2 border-red-600 mb-3">
+              OSS
+            </div>
+            <h1 className="text-2xl font-black text-zinc-900">
+              {authMode === "login"
+                ? "Seensa Bulchiinsa OSS"
+                : authMode === "register"
+                ? "Akkaawuntii Haaraa Uumi"
+                : "Jecha Iccitii Deebisi"}
+            </h1>
+            <p className="text-xs text-zinc-500 mt-1">
+              Oromia School Management System
+            </p>
+          </div>
+
+          <form
+            onSubmit={
+              authMode === "login"
+                ? handleLogin
+                : authMode === "register"
+                ? handleRegister
+                : handleForgotPassword
+            }
+            className="space-y-4"
+          >
+            {authMode === "register" && (
+              <div>
+                <label className="block text-xs font-bold text-zinc-700 uppercase">
+                  Maqaa Guutuu (Full Name)
+                </label>
+                <input
+                  type="text"
+                  required
+                  placeholder="Fkn: Bekama Namomsa"
+                  value={fullName}
+                  onChange={(e) => setFullName(e.target.value)}
+                  className="border border-stone-300 p-3 rounded-xl w-full mt-1 bg-stone-50 focus:bg-white focus:ring-2 focus:ring-emerald-700 outline-none"
+                />
+              </div>
+            )}
+
+            <div>
+              <label className="block text-xs font-bold text-zinc-700 uppercase">
+                Email
+              </label>
+              <input
+                type="email"
+                required
+                placeholder="maqaa@oromiaschool.edu.et"
+                value={loginEmail}
+                onChange={(e) => setLoginEmail(e.target.value)}
+                className="border border-stone-300 p-3 rounded-xl w-full mt-1 bg-stone-50 focus:bg-white focus:ring-2 focus:ring-emerald-700 outline-none"
+              />
+            </div>
+
+            {authMode !== "forgot" && (
+              <div>
+                <div className="flex justify-between items-center">
+                  <label className="block text-xs font-bold text-zinc-700 uppercase">
+                    Jecha Iccitii (Password)
+                  </label>
+                  {authMode === "login" && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAuthMode("forgot");
+                        setAuthError("");
+                        setAuthSuccess("");
+                      }}
+                      className="text-xs font-bold text-red-600 hover:underline"
+                    >
+                      Password irraanfattee?
+                    </button>
+                  )}
+                </div>
+                <input
+                  type="password"
+                  required
+                  minLength={6}
+                  placeholder="••••••••"
+                  value={loginPassword}
+                  onChange={(e) => setLoginPassword(e.target.value)}
+                  className="border border-stone-300 p-3 rounded-xl w-full mt-1 bg-stone-50 focus:bg-white focus:ring-2 focus:ring-emerald-700 outline-none"
+                />
+              </div>
+            )}
+
+            {authError && (
+              <p className="text-xs font-bold text-red-600 bg-red-50 p-2.5 rounded-lg border border-red-200 text-center">
+                {authError}
+              </p>
+            )}
+
+            {authSuccess && (
+              <p className="text-xs font-bold text-emerald-800 bg-emerald-50 p-2.5 rounded-lg border border-emerald-200 text-center">
+                {authSuccess}
+              </p>
+            )}
+
+            <button
+              type="submit"
+              className="w-full bg-emerald-700 text-amber-300 font-extrabold py-3 rounded-xl hover:bg-emerald-800 shadow-md transition"
+            >
+              {authMode === "login"
+                ? "🔐 Seeni (Login)"
+                : authMode === "register"
+                ? "📝 Galmaa'i (Register)"
+                : "📧 Linkii Deebisaa Ergi"}
+            </button>
+          </form>
+
+          <div className="mt-6 pt-4 border-t border-stone-200 text-center text-xs text-zinc-600">
+            {authMode === "login" ? (
+              <p>
+                Akkaawuntii hin qabduu?{" "}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAuthMode("register");
+                    setAuthError("");
+                    setAuthSuccess("");
+                  }}
+                  className="font-extrabold text-emerald-700 hover:underline"
+                >
+                  Asitti Galmaa&apos;i (Register)
+                </button>
+              </p>
+            ) : (
+              <p>
+                Duraan akkaawuntii qabdaa?{" "}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAuthMode("login");
+                    setAuthError("");
+                    setAuthSuccess("");
+                  }}
+                  className="font-extrabold text-emerald-700 hover:underline"
+                >
+                  Gara Seensaa (Login) Deebi&apos;i
+                </button>
+              </p>
+            )}
+          </div>
+        </div>
+
+        <footer className="text-center text-xs text-zinc-400 py-4">
+          © 2026 Oromia School Management System
+        </footer>
+      </div>
+    );
+  }
   return (
     <div className="min-h-screen bg-stone-100 text-zinc-900 font-sans">
       <div className={`print:hidden ${reportStudent ? "hidden" : ""}`}>
-        {/* Sarara Halluu Aadaa: Diimaa, Magariisa, Gurraacha */}
         <div className="h-2.5 w-full flex shadow-sm">
           <div className="w-1/3 bg-red-600"></div>
           <div className="w-1/3 bg-emerald-700"></div>
           <div className="w-1/3 bg-zinc-950"></div>
         </div>
 
-        {/* Header Gurraacha + Magariisa + Daangaa Warqee */}
         <header className="bg-gradient-to-r from-zinc-950 via-emerald-950 to-zinc-900 text-white border-b-4 border-amber-400 shadow-xl">
           <div className="max-w-6xl mx-auto px-4 py-6 flex flex-col md:flex-row justify-between items-center gap-4">
             <div className="flex items-center gap-4">
@@ -166,23 +419,28 @@ export default function OromiaSchoolSystem() {
                 </p>
               </div>
             </div>
-            <div className="bg-zinc-900/80 px-4 py-2 rounded-xl border border-amber-400/50 text-xs text-stone-200 shadow">
-              Bara Barnootaa: <strong className="text-amber-400">2019 / 2026</strong>
+            <div className="flex items-center gap-3">
+              <div className="bg-zinc-900/80 px-4 py-2 rounded-xl border border-amber-400/50 text-xs text-stone-200 shadow">
+                Bara Barnootaa: <strong className="text-amber-400">2019 / 2026</strong>
+              </div>
+              <button
+                onClick={handleLogout}
+                className="bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-xl text-xs font-extrabold shadow transition"
+              >
+                Ba&apos;i (Logout)
+              </button>
             </div>
           </div>
         </header>
 
         <main className="max-w-6xl mx-auto px-4 py-8 space-y-8">
-          {/* Kaardiiwwan Gabaabaa (Magariisa, Warqee, Diimaa) */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             <div className="bg-white p-6 rounded-2xl shadow-md border-t-4 border-emerald-700 flex items-center justify-between">
               <div>
                 <p className="text-xs font-bold uppercase tracking-wider text-zinc-500">
                   Barattoota Waliigalaa
                 </p>
-                <p className="text-3xl font-black text-zinc-900 mt-1">
-                  {totalStudents}
-                </p>
+                <p className="text-3xl font-black text-zinc-900 mt-1">{totalStudents}</p>
               </div>
               <div className="w-12 h-12 rounded-xl bg-emerald-100 text-emerald-800 flex items-center justify-center text-2xl">
                 🎓
@@ -194,9 +452,7 @@ export default function OromiaSchoolSystem() {
                 <p className="text-xs font-bold uppercase tracking-wider text-zinc-500">
                   Giddu-galeessa Qabxii
                 </p>
-                <p className="text-3xl font-black text-zinc-900 mt-1">
-                  {averageScore}%
-                </p>
+                <p className="text-3xl font-black text-zinc-900 mt-1">{averageScore}%</p>
               </div>
               <div className="w-12 h-12 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center text-2xl">
                 📊
@@ -223,7 +479,6 @@ export default function OromiaSchoolSystem() {
             </div>
           </div>
 
-          {/* Form Barataa Galmeessuu */}
           <section className="bg-white p-6 rounded-2xl shadow-md border border-stone-200">
             <h2 className="text-lg font-extrabold text-zinc-900 mb-4 flex items-center gap-2">
               <span className="w-2.5 h-6 bg-red-600 rounded-full"></span>
@@ -299,7 +554,7 @@ export default function OromiaSchoolSystem() {
               </button>
             </form>
           </section>
-          {/* Gabatee Barattootaa */}
+
           <section className="bg-white p-6 rounded-2xl shadow-md border border-stone-200">
             <div className="flex flex-col md:flex-row justify-between items-center gap-4 mb-6">
               <h2 className="text-lg font-extrabold text-zinc-900 flex items-center gap-2">
@@ -392,6 +647,8 @@ export default function OromiaSchoolSystem() {
           </section>
         </main>
       </div>
+
+      {/* REPORT CARD MODAL */}
       {reportStudent && (
         <div className="fixed inset-0 bg-zinc-950/75 backdrop-blur-sm flex items-center justify-center p-4 z-50 print:static print:bg-white print:p-0">
           <div className="bg-white p-8 rounded-2xl max-w-2xl w-full shadow-2xl border-4 border-double border-emerald-800 print:shadow-none">
