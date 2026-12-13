@@ -100,9 +100,9 @@ export default function OromiaSchoolSystem() {
     });
 
     if (error) {
-      setAuthError("Galmaa'uun hin danda'amne: " + error.message);
+      setAuthError("Registration failed: " + error.message);
     } else {
-      setAuthSuccess("Milkaa'inaan galmoofteetta! Amma Email fi Password keetiin seeni.");
+      setAuthSuccess("Account created successfully! Please sign in with your Email and Password.");
       setAuthMode("login");
       setLoginPassword("");
     }
@@ -119,7 +119,7 @@ export default function OromiaSchoolSystem() {
     });
 
     if (error) {
-      setAuthError("Email ykn Password dogoggoraa dha!");
+      setAuthError("Invalid Email or Password!");
     }
   };
 
@@ -133,9 +133,9 @@ export default function OromiaSchoolSystem() {
     });
 
     if (error) {
-      setAuthError("Ergaan hin ergamne: " + error.message);
+      setAuthError("Failed to send reset link: " + error.message);
     } else {
-      setAuthSuccess("Linkiin password haaraa ittiin uummattu gara Email keetti ergameera!");
+      setAuthSuccess("A password reset link has been sent to your email!");
     }
   };
 
@@ -184,12 +184,12 @@ export default function OromiaSchoolSystem() {
       setNewMath("");
       setNewScience("");
     } else if (error) {
-      alert("Dogoggora: " + error.message);
+      alert("Error: " + error.message);
     }
   };
 
   const handleDeleteStudent = async (id: string) => {
-    if (!window.confirm("Barataa kana haquu mirkaneessitaa?")) return;
+    if (!window.confirm("Are you sure you want to delete this student?")) return;
     const { error } = await supabase.from("students").delete().eq("id", id);
     if (!error) {
       setStudents((prev) => prev.filter((s) => s.id !== id));
@@ -227,7 +227,7 @@ export default function OromiaSchoolSystem() {
   if (authLoading) {
     return (
       <div className="min-h-screen bg-zinc-950 flex items-center justify-center text-amber-400 font-bold">
-        OSS Nageenya Mirkaneessaa Jira...
+        Verifying OSS Security...
       </div>
     );
   }
@@ -248,10 +248,10 @@ export default function OromiaSchoolSystem() {
             </div>
             <h1 className="text-2xl font-black text-zinc-900">
               {authMode === "login"
-                ? "Seensa Bulchiinsa OSS"
+                ? "OSS Admin Portal"
                 : authMode === "register"
-                ? "Akkaawuntii Haaraa Uumi"
-                : "Jecha Iccitii Deebisi"}
+                ? "Create New Account"
+                : "Reset Password"}
             </h1>
             <p className="text-xs text-zinc-500 mt-1">
               Oromia School Management System
@@ -271,12 +271,12 @@ export default function OromiaSchoolSystem() {
             {authMode === "register" && (
               <div>
                 <label className="block text-xs font-bold text-zinc-700 uppercase">
-                  Maqaa Guutuu (Full Name)
+                  Full Name
                 </label>
                 <input
                   type="text"
                   required
-                  placeholder="Fkn: Bekama Namomsa"
+                  placeholder="e.g. Bekama Namomsa"
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
                   className="border border-stone-300 p-3 rounded-xl w-full mt-1 bg-stone-50 focus:bg-white focus:ring-2 focus:ring-emerald-700 outline-none"
@@ -286,12 +286,12 @@ export default function OromiaSchoolSystem() {
 
             <div>
               <label className="block text-xs font-bold text-zinc-700 uppercase">
-                Email
+                Email Address
               </label>
               <input
                 type="email"
                 required
-                placeholder="maqaa@oromiaschool.edu.et"
+                placeholder="name@oromiaschool.edu.et"
                 value={loginEmail}
                 onChange={(e) => setLoginEmail(e.target.value)}
                 className="border border-stone-300 p-3 rounded-xl w-full mt-1 bg-stone-50 focus:bg-white focus:ring-2 focus:ring-emerald-700 outline-none"
@@ -302,7 +302,7 @@ export default function OromiaSchoolSystem() {
               <div>
                 <div className="flex justify-between items-center">
                   <label className="block text-xs font-bold text-zinc-700 uppercase">
-                    Jecha Iccitii (Password)
+                    Password
                   </label>
                   {authMode === "login" && (
                     <button
@@ -314,7 +314,7 @@ export default function OromiaSchoolSystem() {
                       }}
                       className="text-xs font-bold text-red-600 hover:underline"
                     >
-                      Password irraanfattee?
+                      Forgot Password?
                     </button>
                   )}
                 </div>
@@ -347,17 +347,17 @@ export default function OromiaSchoolSystem() {
               className="w-full bg-emerald-700 text-amber-300 font-extrabold py-3 rounded-xl hover:bg-emerald-800 shadow-md transition"
             >
               {authMode === "login"
-                ? "🔐 Seeni (Login)"
+                ? "🔐 Sign In (Login)"
                 : authMode === "register"
-                ? "📝 Galmaa'i (Register)"
-                : "📧 Linkii Deebisaa Ergi"}
+                ? "📝 Register Account"
+                : "📧 Send Reset Link"}
             </button>
           </form>
 
           <div className="mt-6 pt-4 border-t border-stone-200 text-center text-xs text-zinc-600">
             {authMode === "login" ? (
               <p>
-                Akkaawuntii hin qabduu?{" "}
+                Don&apos;t have an account?{" "}
                 <button
                   type="button"
                   onClick={() => {
@@ -367,12 +367,12 @@ export default function OromiaSchoolSystem() {
                   }}
                   className="font-extrabold text-emerald-700 hover:underline"
                 >
-                  Asitti Galmaa&apos;i (Register)
+                  Register Here
                 </button>
               </p>
             ) : (
               <p>
-                Duraan akkaawuntii qabdaa?{" "}
+                Already have an account?{" "}
                 <button
                   type="button"
                   onClick={() => {
@@ -382,7 +382,7 @@ export default function OromiaSchoolSystem() {
                   }}
                   className="font-extrabold text-emerald-700 hover:underline"
                 >
-                  Gara Seensaa (Login) Deebi&apos;i
+                  Back to Login
                 </button>
               </p>
             )}
@@ -415,19 +415,19 @@ export default function OromiaSchoolSystem() {
                   Oromia School Management System
                 </h1>
                 <p className="text-stone-300 text-sm">
-                  Sirna Bulchiinsa Barnootaa, Qabxii fi Waraqaa Ragaa Ammayyaa
+                  Modern Student Records, Grading &amp; Report Card Portal
                 </p>
               </div>
             </div>
             <div className="flex items-center gap-3">
               <div className="bg-zinc-900/80 px-4 py-2 rounded-xl border border-amber-400/50 text-xs text-stone-200 shadow">
-                Bara Barnootaa: <strong className="text-amber-400">2019 / 2026</strong>
+                Academic Year: <strong className="text-amber-400">2019 / 2026</strong>
               </div>
               <button
                 onClick={handleLogout}
                 className="bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-xl text-xs font-extrabold shadow transition"
               >
-                Ba&apos;i (Logout)
+                Logout
               </button>
             </div>
           </div>
@@ -438,7 +438,7 @@ export default function OromiaSchoolSystem() {
             <div className="bg-white p-6 rounded-2xl shadow-md border-t-4 border-emerald-700 flex items-center justify-between">
               <div>
                 <p className="text-xs font-bold uppercase tracking-wider text-zinc-500">
-                  Barattoota Waliigalaa
+                  Total Students
                 </p>
                 <p className="text-3xl font-black text-zinc-900 mt-1">{totalStudents}</p>
               </div>
@@ -450,7 +450,7 @@ export default function OromiaSchoolSystem() {
             <div className="bg-white p-6 rounded-2xl shadow-md border-t-4 border-amber-500 flex items-center justify-between">
               <div>
                 <p className="text-xs font-bold uppercase tracking-wider text-zinc-500">
-                  Giddu-galeessa Qabxii
+                  Class Average Score
                 </p>
                 <p className="text-3xl font-black text-zinc-900 mt-1">{averageScore}%</p>
               </div>
@@ -462,14 +462,14 @@ export default function OromiaSchoolSystem() {
             <div className="bg-white p-6 rounded-2xl shadow-md border-t-4 border-red-600 flex items-center justify-between">
               <div>
                 <p className="text-xs font-bold uppercase tracking-wider text-zinc-500">
-                  Barataa Qabxii Olaanaa
+                  Top Performing Student
                 </p>
                 <p className="text-lg font-black text-zinc-900 mt-1 truncate max-w-[180px]">
                   {topStudent ? topStudent.name : "—"}
                 </p>
                 {topStudent && (
                   <p className="text-xs font-bold text-red-600">
-                    Qabxii: {topStudent.score}% (Kutaa {topStudent.grade})
+                    Score: {topStudent.score}% (Grade {topStudent.grade})
                   </p>
                 )}
               </div>
@@ -482,7 +482,7 @@ export default function OromiaSchoolSystem() {
           <section className="bg-white p-6 rounded-2xl shadow-md border border-stone-200">
             <h2 className="text-lg font-extrabold text-zinc-900 mb-4 flex items-center gap-2">
               <span className="w-2.5 h-6 bg-red-600 rounded-full"></span>
-              Barataa Haaraa fi Qabxii Galmeessi
+              Register New Student &amp; Grades
             </h2>
             <form
               onSubmit={handleAddStudent}
@@ -490,7 +490,7 @@ export default function OromiaSchoolSystem() {
             >
               <input
                 type="text"
-                placeholder="Maqaa Guutuu Barataa"
+                placeholder="Student Full Name"
                 required
                 value={newName}
                 onChange={(e) => setNewName(e.target.value)}
@@ -501,10 +501,10 @@ export default function OromiaSchoolSystem() {
                 onChange={(e) => setNewGrade(e.target.value)}
                 className="border border-stone-300 p-2.5 rounded-xl bg-stone-50 focus:bg-white focus:ring-2 focus:ring-emerald-700 outline-none"
               >
-                <option value="9">Kutaa 9</option>
-                <option value="10">Kutaa 10</option>
-                <option value="11">Kutaa 11</option>
-                <option value="12">Kutaa 12</option>
+                <option value="9">Grade 9</option>
+                <option value="10">Grade 10</option>
+                <option value="11">Grade 11</option>
+                <option value="12">Grade 12</option>
               </select>
               <input
                 type="number"
@@ -528,7 +528,7 @@ export default function OromiaSchoolSystem() {
               />
               <input
                 type="number"
-                placeholder="Herrega (Math)"
+                placeholder="Mathematics"
                 min="0"
                 max="100"
                 required
@@ -538,7 +538,7 @@ export default function OromiaSchoolSystem() {
               />
               <input
                 type="number"
-                placeholder="Saayinsii"
+                placeholder="Science"
                 min="0"
                 max="100"
                 required
@@ -550,7 +550,7 @@ export default function OromiaSchoolSystem() {
                 type="submit"
                 className="bg-emerald-700 text-amber-300 font-extrabold py-2.5 px-6 rounded-xl hover:bg-emerald-800 border border-amber-400/40 shadow-md transition md:col-span-4"
               >
-                + Barataa fi Qabxii Galmeessi
+                + Save Student Record
               </button>
             </form>
           </section>
@@ -559,12 +559,12 @@ export default function OromiaSchoolSystem() {
             <div className="flex flex-col md:flex-row justify-between items-center gap-4 mb-6">
               <h2 className="text-lg font-extrabold text-zinc-900 flex items-center gap-2">
                 <span className="w-2.5 h-6 bg-amber-500 rounded-full"></span>
-                Tarree Barattootaa fi Qabxii
+                Student Directory &amp; Results
               </h2>
               <div className="flex flex-col sm:flex-row gap-3 w-full md:w-auto">
                 <input
                   type="text"
-                  placeholder="🔍 Maqaa barataatiin barbaadi..."
+                  placeholder="🔍 Search by student name..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   className="border border-stone-300 px-4 py-2 rounded-xl bg-stone-50 focus:bg-white focus:ring-2 focus:ring-emerald-700 outline-none text-sm"
@@ -574,29 +574,29 @@ export default function OromiaSchoolSystem() {
                   onChange={(e) => handleFilterChange(e.target.value)}
                   className="border border-stone-300 px-4 py-2 rounded-xl bg-stone-50 focus:bg-white focus:ring-2 focus:ring-emerald-700 outline-none text-sm"
                 >
-                  <option value="All">Kutaa Hunda</option>
-                  <option value="9">Kutaa 9</option>
-                  <option value="10">Kutaa 10</option>
-                  <option value="11">Kutaa 11</option>
-                  <option value="12">Kutaa 12</option>
+                  <option value="All">All Grades</option>
+                  <option value="9">Grade 9</option>
+                  <option value="10">Grade 10</option>
+                  <option value="11">Grade 11</option>
+                  <option value="12">Grade 12</option>
                 </select>
               </div>
             </div>
 
             {loading ? (
-              <p className="text-center py-10 text-zinc-400">Fe&apos;amaa jira...</p>
+              <p className="text-center py-10 text-zinc-400">Loading records...</p>
             ) : filteredStudents.length === 0 ? (
-              <p className="text-center py-10 text-zinc-400">Barataan argame hin jiru.</p>
+              <p className="text-center py-10 text-zinc-400">No students found.</p>
             ) : (
               <div className="overflow-x-auto rounded-xl border border-stone-200">
                 <table className="w-full border-collapse text-sm">
                   <thead className="bg-zinc-950 text-amber-400 border-b-2 border-red-600">
                     <tr>
-                      <th className="p-3.5 text-left">Maqaa Barataa</th>
-                      <th className="p-3.5 text-left">Kutaa</th>
+                      <th className="p-3.5 text-left">Student Name</th>
+                      <th className="p-3.5 text-left">Grade</th>
                       <th className="p-3.5 text-left">Average</th>
-                      <th className="p-3.5 text-left">Sadarkaa (Rank)</th>
-                      <th className="p-3.5 text-center">Gocha</th>
+                      <th className="p-3.5 text-left">Class Rank</th>
+                      <th className="p-3.5 text-center">Actions</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-stone-200">
@@ -605,7 +605,7 @@ export default function OromiaSchoolSystem() {
                         <td className="p-3.5 font-bold text-zinc-900">{student.name}</td>
                         <td className="p-3.5">
                           <span className="bg-zinc-900 text-amber-300 px-2.5 py-1 rounded-lg text-xs font-semibold">
-                            Kutaa {student.grade}
+                            Grade {student.grade}
                           </span>
                         </td>
                         <td className="p-3.5">
@@ -635,7 +635,7 @@ export default function OromiaSchoolSystem() {
                             onClick={() => handleDeleteStudent(student.id)}
                             className="bg-red-600 text-white px-3 py-1.5 rounded-lg hover:bg-red-700 text-xs font-bold transition"
                           >
-                            Haqi
+                            Delete
                           </button>
                         </td>
                       </tr>
@@ -663,28 +663,28 @@ export default function OromiaSchoolSystem() {
                 OROMIA EDUCATION BUREAU
               </div>
               <h2 className="text-2xl font-black text-emerald-950 uppercase">
-                Biiroo Barnootaa Oromiyaa
+                Oromia School Management System
               </h2>
               <p className="text-sm font-semibold text-zinc-600">
-                Waraqaa Ragaa Qabxii Barataa (Official Student Report Card)
+                Official Student Academic Report Card
               </p>
             </div>
 
             <div className="grid grid-cols-2 gap-4 mb-6 text-sm bg-stone-50 p-4 rounded-xl border border-stone-200">
               <div>
-                <span className="text-zinc-500">Maqaa Barataa: </span>
+                <span className="text-zinc-500">Student Name: </span>
                 <strong className="text-zinc-950">{reportStudent.name}</strong>
               </div>
               <div>
-                <span className="text-zinc-500">Kutaa: </span>
-                <strong className="text-zinc-950">Kutaa {reportStudent.grade}</strong>
+                <span className="text-zinc-500">Grade Level: </span>
+                <strong className="text-zinc-950">Grade {reportStudent.grade}</strong>
               </div>
               <div>
-                <span className="text-zinc-500">Bara Barnootaa: </span>
+                <span className="text-zinc-500">Academic Year: </span>
                 <strong className="text-zinc-950">2019 / 2026</strong>
               </div>
               <div>
-                <span className="text-zinc-500">Sadarkaa (Rank): </span>
+                <span className="text-zinc-500">Class Rank: </span>
                 <strong className="text-red-600 text-base font-black">
                   {getStudentRank(reportStudent)}
                 </strong>
@@ -694,17 +694,17 @@ export default function OromiaSchoolSystem() {
             <table className="w-full border-collapse border border-stone-300 text-sm mb-6">
               <thead className="bg-zinc-950 text-amber-400">
                 <tr>
-                  <th className="border border-stone-300 p-2.5 text-left">Gosa Barnootaa</th>
-                  <th className="border border-stone-300 p-2.5 text-center">Qabxii (100%)</th>
-                  <th className="border border-stone-300 p-2.5 text-center">Sadarkaa</th>
+                  <th className="border border-stone-300 p-2.5 text-left">Subject</th>
+                  <th className="border border-stone-300 p-2.5 text-center">Score (100%)</th>
+                  <th className="border border-stone-300 p-2.5 text-center">Letter Grade</th>
                 </tr>
               </thead>
               <tbody>
                 {[
                   { label: "Afaan Oromoo", val: reportStudent.afaan_oromoo || 0 },
                   { label: "English", val: reportStudent.english || 0 },
-                  { label: "Herrega (Mathematics)", val: reportStudent.math || 0 },
-                  { label: "Saayinsii (Science)", val: reportStudent.science || 0 },
+                  { label: "Mathematics", val: reportStudent.math || 0 },
+                  { label: "Science", val: reportStudent.science || 0 },
                 ].map((sub) => (
                   <tr key={sub.label}>
                     <td className="border border-stone-300 p-2.5 font-medium">{sub.label}</td>
@@ -715,7 +715,7 @@ export default function OromiaSchoolSystem() {
                   </tr>
                 ))}
                 <tr className="bg-stone-100 font-bold">
-                  <td className="border border-stone-300 p-2.5">Ida&apos;ama (Total)</td>
+                  <td className="border border-stone-300 p-2.5">Total Score</td>
                   <td className="border border-stone-300 p-2.5 text-center" colSpan={2}>
                     {(reportStudent.afaan_oromoo || 0) +
                       (reportStudent.english || 0) +
@@ -725,10 +725,10 @@ export default function OromiaSchoolSystem() {
                   </td>
                 </tr>
                 <tr className="bg-emerald-50 font-black text-emerald-950">
-                  <td className="border border-stone-300 p-2.5">Giddu-galeessa (Average)</td>
+                  <td className="border border-stone-300 p-2.5">Average &amp; Status</td>
                   <td className="border border-stone-300 p-2.5 text-center" colSpan={2}>
                     {reportStudent.score}% —{" "}
-                    {reportStudent.score >= 50 ? "DARBEERA (PASSED)" : "KUFEERA (FAILED)"}
+                    {reportStudent.score >= 50 ? "PROMOTED (PASSED)" : "DETAINED (FAILED)"}
                   </td>
                 </tr>
               </tbody>
@@ -736,10 +736,10 @@ export default function OromiaSchoolSystem() {
 
             <div className="flex justify-between text-xs text-zinc-600 pt-6 pb-4">
               <div className="border-t border-zinc-400 pt-1 w-44 text-center">
-                Mallattoo Barsiisaa
+                Homeroom Teacher Signature
               </div>
               <div className="border-t border-zinc-400 pt-1 w-44 text-center">
-                Chaappaa Mana Barumsaa
+                Director Signature &amp; Stamp
               </div>
             </div>
 
@@ -748,13 +748,13 @@ export default function OromiaSchoolSystem() {
                 onClick={() => setReportStudent(null)}
                 className="px-4 py-2 border border-stone-300 rounded-xl hover:bg-stone-100 text-sm font-bold"
               >
-                Cufi (Close)
+                Close
               </button>
               <button
                 onClick={() => window.print()}
                 className="px-5 py-2 bg-emerald-700 text-amber-300 rounded-xl hover:bg-emerald-800 text-sm font-extrabold shadow"
               >
-                🖨️ PDF / Maxxansi (Print)
+                🖨️ Print / Save PDF
               </button>
             </div>
           </div>
